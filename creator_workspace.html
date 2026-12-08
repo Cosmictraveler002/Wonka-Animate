@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Director Studio — Creator Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --surface: #FFFFFF;
+    --surface-muted: #EBE6DA;
+    --ink: #111111;
+    --ink-muted: #4E4B43;
+    --accent: #FFD23F;
+    --accent-hover: #F2C024;
+    --sel: #0D6EFD;
+    --ok: #15803D;
+    --ok-bg: #DCFCE7;
+    --warn: #B91C1C;
+    --warn-bg: #FEE2E2;
+    --border: 2px solid #111111;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --shadow: 3px 3px 0px #111111;
+    --font-ui: 'Space Grotesk', 'Segoe UI', Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 13px; overflow: hidden; }
+  button, input, select { font-family: inherit; font-size: inherit; color: var(--ink); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+  .mono { font-family: var(--font-mono); }
+
+  .app {
+    display: grid;
+    grid-template-rows: 50px 1fr 216px;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Topbar */
+  .topbar {
+    background: var(--surface);
+    border-bottom: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .topbar-group { display: flex; align-items: center; gap: 8px; }
+  .brand { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; margin-right: 4px; }
+
+  .btn {
+    background: var(--surface);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 5px 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #111111;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-muted); }
+  .btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #111111; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn.primary { background: var(--accent); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn.danger { background: var(--warn-bg); color: var(--warn); }
+  .btn.active-toggle { background: var(--ink); color: var(--surface); }
+
+  .select, .input {
+    background: var(--surface);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
+    font-weight: 600;
+  }
+
+  .status-banner {
+    display: none;
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 80;
+    background: var(--surface);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    font-weight: 700;
+    gap: 12px;
+    align-items: center;
+  }
+  .status-banner.show { display: flex; }
+  .status-banner.err { background: var(--warn-bg); color: var(--warn); }
+  .status-banner.ok { background: var(--ok-bg); color: var(--ok); }
+
+  /* Middle 3-Pane Studio */
+  .middle {
+    display: grid;
+    grid-template-columns: 248px 1fr 348px;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .pane {
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .pane-left { border-right: var(--border); }
+  .pane-right { border-left: var(--border); }
+  .pane-head {
+    padding: 8px 12px;
+    border-bottom: var(--border);
+    background: var(--surface-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pane-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Layers List */
+  .layer-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+  }
+  .layer-btn:hover { background: var(--surface-muted); }
+  .layer-btn.selected { background: var(--accent); box-shadow: 2px 2px 0 #111111; }
+  .layer-kind { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); text-transform: uppercase; }
+  .layer-row {
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+  }
+  .layer-row .layer-btn { flex: 1; min-width: 0; }
+  .btn-mini {
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-mini:hover { background: var(--surface-muted); }
+  .btn-mini.drop { background: var(--warn-bg); color: var(--warn); }
+  .btn-mini.add { background: var(--ok-bg); color: var(--ok); }
+  .crop-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  /* Center Canvas */
+  .stage-viewport {
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  .stage-shell {
+    position: relative;
+    border: var(--border);
+    box-shadow: var(--shadow);
+    background: #FFFBF0;
+    overflow: hidden;
+  }
+  .stage-wrap {
+    position: relative;
+    display: inline-block;
+  }
+  .stage-shell iframe {
+    width: 1080px;
+    height: 1920px;
+    border: none;
+    transform-origin: top left;
+    display: block;
+    pointer-events: none;
+  }
+  #stage-hit-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    cursor: default;
+    touch-action: none;
+  }
+  #sel-box {
+    position: absolute;
+    border: 2.5px solid var(--sel);
+    display: none;
+    pointer-events: none;
+    z-index: 20;
+  }
+  #sel-tag {
+    position: absolute;
+    top: -22px;
+    left: -2px;
+    background: var(--sel);
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+  #guides-clip {
+    position: absolute;
+    inset: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 18;
+  }
+  #prev-ghost-box, #next-ghost-box {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    z-index: 18;
+  }
+  #prev-ghost-box {
+    border: 2px dashed #0F766E;
+    background: rgba(15, 118, 110, 0.08);
+  }
+  #next-ghost-box {
+    border: 2px dashed #B45309;
+    background: rgba(180, 83, 9, 0.08);
+  }
+  #prev-ghost-tag, #next-ghost-tag {
+    position: absolute;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+  #prev-ghost-tag { left: -2px; background: #0F766E; }
+  #next-ghost-tag { right: -2px; background: #B45309; }
+  .ghost-grid-x {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px dashed rgba(15, 118, 110, 0.42);
+  }
+  .ghost-grid-y {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed rgba(15, 118, 110, 0.42);
+  }
+  .ghost-grid-x.next { border-top-color: rgba(180, 83, 9, 0.42); }
+  .ghost-grid-y.next { border-left-color: rgba(180, 83, 9, 0.42); }
+  #snap-guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 19;
+  }
+  .guide-line-x {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: #DC2626;
+  }
+  .guide-line-y {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: #DC2626;
+  }
+  .guide-lock-x {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.5px dashed var(--sel);
+  }
+  .guide-lock-y {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1.5px dashed var(--sel);
+  }
+  .measure-bar-x {
+    position: absolute;
+    height: 2px;
+    background: #0F766E;
+  }
+  .measure-bar-y {
+    position: absolute;
+    width: 2px;
+    background: #0F766E;
+  }
+  .guide-pill {
+    position: absolute;
+    background: #DC2626;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    white-space: nowrap;
+  }
+  .guide-pill.rel { background: #0F766E; }
+  .resize-handle {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: var(--accent);
+    border: 2px solid #111111;
+    pointer-events: auto;
+  }
+  .resize-handle[data-corner="nw"] { top: -6px; left: -6px; cursor: nwse-resize; }
+  .resize-handle[data-corner="ne"] { top: -6px; right: -6px; cursor: nesw-resize; }
+  .resize-handle[data-corner="sw"] { bottom: -6px; left: -6px; cursor: nesw-resize; }
+  .resize-handle[data-corner="se"] { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+  /* Right Inspector */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: var(--border);
+    background: var(--surface-muted);
+  }
+  .tab-btn {
+    border: none;
+    border-right: var(--border);
+    background: transparent;
+    padding: 9px 8px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-size: 12px;
+  }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active { background: var(--surface); box-shadow: inset 0 -3px 0 #111111; }
+
+  .card-box {
+    border: var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .field .input, .field .select { width: 100%; min-width: 0; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+  .empty-state {
+    border: 2px dashed var(--ink-muted);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    color: var(--ink-muted);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .notice {
+    background: var(--surface-muted);
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  /* Bottom Multi-Track NLE Timeline */
+  .timeline-dock {
+    background: var(--surface);
+    border-top: var(--border);
+    display: grid;
+    grid-template-rows: 38px 1fr;
+    overflow: hidden;
+  }
+  .tl-toolbar {
+    background: var(--surface-muted);
+    border-bottom: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .tl-body {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    overflow: hidden;
+    position: relative;
+  }
+  .tl-labels {
+    background: var(--surface);
+    border-right: var(--border);
+    display: grid;
+    grid-template-rows: 26px 48px 46px 56px;
+  }
+  .tl-label {
+    border-bottom: 1.5px solid #111111;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: var(--surface-muted);
+  }
+  .tl-label:last-child { border-bottom: none; }
+
+  .tl-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    position: relative;
+    background: var(--bg);
+  }
+  .tl-tracks {
+    position: relative;
+    display: grid;
+    grid-template-rows: 26px 48px 46px 56px;
+    min-width: 100%;
+    height: 176px;
+    user-select: none;
+  }
+  .tl-ruler {
+    position: relative;
+    border-bottom: 1.5px solid #111111;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .ruler-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px solid #111111;
+    padding-left: 4px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 24px;
+    pointer-events: none;
+  }
+  .tl-lane {
+    position: relative;
+    border-bottom: 1.5px solid #111111;
+    overflow: hidden;
+  }
+  .tl-lane:last-child { border-bottom: none; }
+
+  .tl-scene-block {
+    position: absolute;
+    top: 4px;
+    height: 38px;
+    border: 2px solid #111111;
+    border-radius: 2px;
+    padding: 0 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tl-scene-block.active { outline: 2.5px solid #111111; outline-offset: -3px; box-shadow: 2px 2px 0 #111111; }
+
+  .tl-voice-block {
+    position: absolute;
+    top: 6px;
+    height: 32px;
+    border: 1.5px solid #111111;
+    border-radius: 2px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tl-voice-block.one { background: #DBEAFE; }
+  .tl-voice-block.two { background: #FEF3C7; }
+
+  .tl-sfx-block {
+    position: absolute;
+    top: 8px;
+    height: 38px;
+    background: var(--accent);
+    border: 2px solid #111111;
+    border-radius: 2px;
+    padding: 0 12px 0 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: grab;
+    box-shadow: 2px 2px 0 #111111;
+  }
+  .tl-sfx-block.selected { background: var(--sel); color: #FFFFFF; }
+  .tl-sfx-trim {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 100%;
+    background: #111111;
+    cursor: ew-resize;
+  }
+
+  #playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #DC2626;
+    z-index: 30;
+    pointer-events: none;
+  }
+  #playhead::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -6px;
+    width: 14px;
+    height: 12px;
+    background: #DC2626;
+    border: 1.5px solid #111111;
+  }
+
+  .progress-wrap { height: 8px; border: 1.5px solid #111; background: var(--surface-muted); width: 120px; }
+  .progress-fill { height: 100%; background: var(--ok); width: 0%; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-group">
+      <span class="brand">Director Studio</span>
+      <label for="project-select" class="mono" style="font-size:11px;">PROJECT</label>
+      <select id="project-select" class="select"></select>
+      <label for="stage-select" class="mono" style="font-size:11px;">THEME</label>
+      <select id="stage-select" class="select" title="Stage aesthetic template"></select>
+      <button id="btn-save" class="btn" type="button">Save</button>
+    </div>
+
+    <div class="topbar-group">
+      <button id="btn-play" class="btn primary" type="button" style="min-width:74px;">Play</button>
+      <button id="btn-prev-f" class="btn" type="button" title="Back 1 frame">-1f</button>
+      <button id="btn-next-f" class="btn" type="button" title="Forward 1 frame">+1f</button>
+      <span id="time-readout" class="mono" style="font-weight:700;padding:0 6px;">00:00.00 / 00:00.00</span>
+    </div>
+
+    <div class="topbar-group">
+      <div id="export-progress-wrap" style="display:none;align-items:center;gap:6px;">
+        <div class="progress-wrap"><div id="export-progress-fill" class="progress-fill"></div></div>
+        <span id="export-progress-text" class="mono" style="font-size:11px;">0%</span>
+      </div>
+      <button id="btn-export" class="btn primary" type="button">Export MP4</button>
+      <a id="btn-download" class="btn" href="#" style="display:none;">Download MP4</a>
+    </div>
+  </header>
+
+  <div id="banner" class="status-banner" role="status">
+    <span id="banner-msg"></span>
+    <button id="banner-close" class="btn" type="button" style="padding:2px 8px;">Dismiss</button>
+  </div>
+
+  <div class="middle">
+    <!-- Left: Layers for Active Scene -->
+    <aside class="pane pane-left">
+      <div class="pane-head">
+        <span>Scene Layers</span>
+        <span id="active-scene-badge" class="mono">S01</span>
+      </div>
+      <div id="layer-list" class="pane-scroll"></div>
+    </aside>
+
+    <!-- Center: Interactive 1080x1920 Preview Canvas -->
+    <section id="stage-viewport" class="stage-viewport">
+      <div class="stage-wrap">
+        <div id="stage-shell" class="stage-shell">
+          <iframe id="stage-frame" title="Video Stage Preview"></iframe>
+          <div id="stage-hit-overlay" aria-label="Interactive stage canvas"></div>
+        </div>
+        <div id="guides-clip">
+          <div id="prev-ghost-box"><div id="prev-ghost-tag">prev</div></div>
+          <div id="next-ghost-box"><div id="next-ghost-tag">next</div></div>
+          <div id="snap-guides"></div>
+        </div>
+        <div id="sel-box">
+          <div id="sel-tag">selected</div>
+          <div class="resize-handle" data-corner="nw" title="Resize"></div>
+          <div class="resize-handle" data-corner="ne" title="Resize"></div>
+          <div class="resize-handle" data-corner="sw" title="Resize"></div>
+          <div class="resize-handle" data-corner="se" title="Resize"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Inspector & /fun-sfx Library -->
+    <aside class="pane pane-right">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="inspector" role="tab" aria-selected="true" type="button">Inspector</button>
+        <button class="tab-btn" data-tab="sfxlib" role="tab" aria-selected="false" type="button">SFX Library</button>
+      </div>
+      <div id="tab-inspector" class="pane-scroll"></div>
+      <div id="tab-sfxlib" class="pane-scroll" style="display:none;"></div>
+    </aside>
+  </div>
+
+  <!-- Bottom Multi-Track Visual NLE Timeline -->
+  <section class="timeline-dock" aria-label="Multi-track timeline">
+    <div class="tl-toolbar">
+      <div class="topbar-group">
+        <strong style="font-size:12px;text-transform:uppercase;">Timeline</strong>
+        <button id="btn-snap" class="btn active-toggle" type="button" style="padding:3px 8px;font-size:11px;">Snap: On</button>
+        <label for="tl-zoom" class="mono" style="font-size:11px;">Zoom</label>
+        <select id="tl-zoom" class="select" style="padding:2px 6px;font-size:11px;">
+          <option value="fit">Fit Width</option>
+          <option value="24">24 px/s</option>
+          <option value="45">45 px/s</option>
+          <option value="80">80 px/s</option>
+        </select>
+        <span id="qa-summary" class="mono" style="font-size:11px;color:var(--ink-muted);"></span>
+        <span class="mono" style="font-size:11px;color:var(--ink-muted);">Shift+Drag: Lock X/Y · Alt+Drag: Free</span>
+      </div>
+      <div class="topbar-group">
+        <button id="btn-add-sfx-tab" class="btn" type="button" style="padding:3px 10px;font-size:11px;">+ Add SFX at Playhead</button>
+        <button id="btn-remix-tl" class="btn" type="button" style="padding:3px 10px;font-size:11px;">Apply Audio Mix</button>
+      </div>
+    </div>
+
+    <div class="tl-body">
+      <div class="tl-labels">
+        <div class="tl-label">Time</div>
+        <div class="tl-label">Scenes</div>
+        <div class="tl-label">Voice</div>
+        <div class="tl-label">SFX Cues</div>
+      </div>
+      <div id="tl-scroll" class="tl-scroll">
+        <div id="tl-tracks" class="tl-tracks">
+          <div id="tl-ruler" class="tl-ruler"></div>
+          <div id="tl-scenes" class="tl-lane"></div>
+          <div id="tl-voice" class="tl-lane"></div>
+          <div id="tl-sfx" class="tl-lane"></div>
+          <div id="playhead"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <audio id="audio-player" preload="auto"></audio>
+</div>
+
+<script>
+const STATE = {
+  project: "",
+  data: null,
+  overrides: { texts: {}, transforms: {}, captions: {}, poses: {} },
+  cues: [],
+  catalog: [],
+  ownershipNotice: "",
+  totalFrames: 1,
+  fps: 30,
+  curFrame: 0,
+  playing: false,
+  scale: 0.35,
+  selectedEl: null,     // { sceneId, editId }
+  selectedCueIdx: null, // index into STATE.cues
+  snap: true,
+  pxPerSec: 18,
+  zoomMode: "fit",
+  dirtyOverrides: false,
+  dirtyAudio: false,
+  confirmDelCue: null,
+  previewAudio: new Audio(),
+  lastSceneId: null,
+  sceneBaseRects: {},
+  dragInfo: null
+};
+
+const FRIENDLY_NAMES = {
+  char: "Character PNG",
+  hud: "Top Phase Bar",
+  caption: "Caption Box",
+  window: "Demo Window",
+  stamp: "Slam Stamp",
+  header: "Header Card",
+  hub: "Hub Card",
+  handoff: "Handoff Card",
+  repo: "Repo Card",
+  cta: "CTA Box",
+  pills: "Top Pills",
+  agents: "Agent Grid",
+  mcp: "MCP Connector"
+};
+
+function friendlyEditName(id) {
+  if (FRIENDLY_NAMES[id]) return FRIENDLY_NAMES[id];
+  if (id.startsWith("card_")) return `Item Card ${Number(id.slice(5)) + 1}`;
+  if (id.startsWith("dept_")) return `Department ${Number(id.slice(5)) + 1}`;
+  if (id.startsWith("step")) return `Step ${Number(id.replace(/\D/g, "")) + 1}`;
+  if (id.startsWith("tab")) return `Tab ${Number(id.replace(/\D/g, "")) + 1}`;
+  return id.toUpperCase();
+}
+
+function friendlyTextLabel(key) {
+  const part = key.split(".").slice(1).join(".");
+  const map = {
+    kicker: "Top Subtitle",
+    title: "Main Title",
+    badge: "Corner Badge",
+    pill: "Tag Pill",
+    stamp: "Stamp Text",
+    wtitle: "Window Title",
+    wprov: "Window Footer Tag",
+    hkicker: "Secondary Subtitle",
+    htext: "Secondary Heading",
+    cta_k: "CTA Label",
+    cta_main: "CTA Keyword",
+    cta_sub: "CTA Subtext",
+    repo: "Repo Path"
+  };
+  return map[part] || part.replace(/[._]/g, " ").toUpperCase();
+}
+
+function notify(msg, type = "ok") {
+  const b = document.getElementById("banner");
+  b.className = `status-banner show ${type}`;
+  document.getElementById("banner-msg").textContent = msg;
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.remove("show"), 4000);
+}
+document.getElementById("banner-close").onclick = () => document.getElementById("banner").classList.remove("show");
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = (sec % 60).toFixed(2).padStart(5, "0");
+  return `${String(m).padStart(2, "0")}:${s}`;
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+  return json;
+}
+
+function frameWin() { return document.getElementById("stage-frame").contentWindow; }
+function frameDoc() { return document.getElementById("stage-frame").contentDocument; }
+
+function fitStage() {
+  const vp = document.getElementById("stage-viewport");
+  const maxW = Math.max(180, vp.clientWidth - 28);
+  const maxH = Math.max(180, vp.clientHeight - 28);
+  const s = Math.min(maxW / 1080, maxH / 1920);
+  STATE.scale = s;
+  const shell = document.getElementById("stage-shell");
+  shell.style.width = `${Math.round(1080 * s)}px`;
+  shell.style.height = `${Math.round(1920 * s)}px`;
+  document.getElementById("stage-frame").style.transform = `scale(${s})`;
+  updateSelectionBox();
+  updateTimelineLayout();
+}
+window.addEventListener("resize", fitStage);
+
+function getTransform(sceneId, editId) {
+  return {
+    dx: 0, dy: 0, scale: 1, rotate: 0,
+    cropT: 0, cropR: 0, cropB: 0, cropL: 0,
+    ...(STATE.overrides.transforms?.[sceneId]?.[editId] || {})
+  };
+}
+
+function setTransform(sceneId, editId, patch) {
+  if (!STATE.overrides.transforms) STATE.overrides.transforms = {};
+  if (!STATE.overrides.transforms[sceneId]) STATE.overrides.transforms[sceneId] = {};
+  STATE.overrides.transforms[sceneId][editId] = {
+    dx: 0, dy: 0, scale: 1, rotate: 0,
+    cropT: 0, cropR: 0, cropB: 0, cropL: 0,
+    ...(STATE.overrides.transforms[sceneId][editId] || {}),
+    ...patch
+  };
+  STATE.dirtyOverrides = true;
+  document.getElementById("btn-save").classList.add("primary");
+  const w = frameWin();
+  if (w && w.__setOverrides) w.__setOverrides(STATE.overrides);
+}
+
+function getVisibleEditables() {
+  const doc = frameDoc();
+  if (!doc) return [];
+  const all = Array.from(doc.querySelectorAll("[data-edit-id]"));
+  return all.filter(el => {
+    const cs = getComputedStyle(el);
+    if (cs.display === "none") return false;
+    if (cs.visibility === "hidden" && el.dataset.editId !== "caption") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4;
+  });
+}
+
+function findElementForEditId(editId) {
+  return getVisibleEditables().find(el => el.dataset.editId === editId) || null;
+}
+
+function getBaseRect(sceneId, editId) {
+  if (editId === "char") {
+    const w = frameWin();
+    const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
+    const sc = scenes.find(s => s.id === sceneId);
+    const wantSide = STATE.overrides.poses?.[sceneId]?.side || sc?.char?.side;
+    const native = STATE.sceneBaseRects?.[sceneId]?.char;
+    if (native && (!wantSide || !sc?.char?.side || wantSide === sc.char.side)) return native;
+    if (wantSide) {
+      const matchSc = scenes.find(s => s.char?.side === wantSide && STATE.sceneBaseRects?.[s.id]?.char);
+      if (matchSc) return STATE.sceneBaseRects[matchSc.id].char;
+    }
+  }
+  const b = STATE.sceneBaseRects?.[sceneId]?.[editId];
+  if (b) return b;
+  // Fallback if user revealed character in a scene that originally had none
+  for (const sid of Object.keys(STATE.sceneBaseRects || {})) {
+    if (STATE.sceneBaseRects[sid]?.[editId]) return STATE.sceneBaseRects[sid][editId];
+  }
+  const el = findElementForEditId(editId);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height), originBottom: el.classList.contains("char-layer") };
+  }
+  return null;
+}
+
+function rectWithTransform(base, tr) {
+  if (!base) return null;
+  const sc = tr.scale ?? 1;
+  const dx = tr.dx || 0;
+  const dy = tr.dy || 0;
+  const w = base.width * sc;
+  const h = base.height * sc;
+  const ox = base.left + base.width / 2;
+  const oy = base.originBottom ? (base.top + base.height) : (base.top + base.height / 2);
+  const left = ox + dx - w / 2;
+  const top = base.originBottom ? (oy + dy - h) : (oy + dy - h / 2);
+  return { left, top, right: left + w, bottom: top + h, width: w, height: h, cx: left + w / 2, cy: top + h / 2 };
+}
+
+function isEditedTransform(tr) {
+  if (!tr) return false;
+  return (tr.dx || 0) !== 0 || (tr.dy || 0) !== 0 || Math.abs((tr.scale ?? 1) - 1) > 0.005 || (tr.rotate || 0) !== 0 ||
+    (tr.cropT || 0) !== 0 || (tr.cropR || 0) !== 0 || (tr.cropB || 0) !== 0 || (tr.cropL || 0) !== 0;
+}
+
+function computeMatchTransform(targetBase, srcRect, srcTr) {
+  const sc = srcTr?.scale ?? 1;
+  const rot = srcTr?.rotate || 0;
+  const crop = {
+    cropT: srcTr?.cropT || 0,
+    cropR: srcTr?.cropR || 0,
+    cropB: srcTr?.cropB || 0,
+    cropL: srcTr?.cropL || 0
+  };
+  if (!targetBase || !srcRect) return { dx: srcTr?.dx || 0, dy: srcTr?.dy || 0, scale: sc, rotate: rot, ...crop };
+  const ox = targetBase.left + targetBase.width / 2;
+  const oy = targetBase.originBottom ? (targetBase.top + targetBase.height) : (targetBase.top + targetBase.height / 2);
+  const dx = Math.round(srcRect.cx - ox);
+  const dy = Math.round(targetBase.originBottom ? (srcRect.bottom - oy) : (srcRect.cy - oy));
+  return { dx, dy, scale: sc, rotate: rot, ...crop };
+}
+
+function findNeighborRefs(sceneId, editId) {
+  const w = frameWin();
+  const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
+  const idx = scenes.findIndex(s => s.id === sceneId);
+  if (idx < 0) return { prev: null, next: null, primary: null };
+
+  const curBase = getBaseRect(sceneId, editId);
+  const curTr = getTransform(sceneId, editId);
+  const curRect = rectWithTransform(curBase, curTr);
+
+  const buildRef = (sid, kind) => {
+    const base = getBaseRect(sid, editId);
+    if (!base) return null;
+    const tr = getTransform(sid, editId);
+    const rect = rectWithTransform(base, tr);
+    return { sceneId: sid, kind, tr, rect, base, edited: isEditedTransform(tr) };
+  };
+
+  // Search backward: prefer nearest edited earlier slide, else immediate earlier matching slide
+  let prev = null;
+  let prevFallback = null;
+  for (let i = idx - 1; i >= 0; i--) {
+    const pid = scenes[i].id;
+    if (!STATE.sceneBaseRects?.[pid]?.[editId]) continue;
+    const candidate = buildRef(pid, "prev");
+    if (!prevFallback) prevFallback = candidate;
+    if (candidate && candidate.edited) {
+      prev = { ...candidate, dist: idx - i };
+      break;
+    }
+  }
+  if (!prev && prevFallback) prev = { ...prevFallback, dist: 1 };
+
+  // Search forward: find nearest edited later slide (or immediate next if its base differs from current)
+  let next = null;
+  for (let i = idx + 1; i < scenes.length; i++) {
+    const nid = scenes[i].id;
+    if (!STATE.sceneBaseRects?.[nid]?.[editId]) continue;
+    const candidate = buildRef(nid, "next");
+    if (!candidate) continue;
+    if (candidate.edited) {
+      next = { ...candidate, dist: i - idx };
+      break;
+    }
+    if (i === idx + 1 && curRect && candidate.rect && (Math.abs(candidate.rect.cx - curRect.cx) > 2 || Math.abs(candidate.rect.cy - curRect.cy) > 2)) {
+      next = { ...candidate, dist: 1 };
+    }
+  }
+
+  let primary = null;
+  if (prev && next) {
+    if (next.edited && (!prev.edited || next.dist < prev.dist)) primary = next;
+    else if (prev.edited) primary = prev;
+    else primary = next;
+  } else {
+    primary = prev || next;
+  }
+  return { prev, next, primary };
+}
+
+function renderRelativeAndSnapGuides(curRect, refs, activeSnaps = [], lockAxis = null) {
+  const prevBox = document.getElementById("prev-ghost-box");
+  const nextBox = document.getElementById("next-ghost-box");
+  const guidesEl = document.getElementById("snap-guides");
+  guidesEl.innerHTML = "";
+
+  if (!STATE.selectedEl || !curRect || !refs) {
+    prevBox.style.display = "none";
+    nextBox.style.display = "none";
+    return;
+  }
+
+  let html = "";
+  const s = STATE.scale;
+  const curTr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+
+  const renderGhost = (ref, boxEl, tagEl, prefix, clsSuffix) => {
+    if (!ref || !ref.rect) {
+      boxEl.style.display = "none";
+      return false;
+    }
+    const pr = ref.rect;
+    const dCx = Math.round(curRect.cx - pr.cx);
+    const dCy = Math.round(curRect.cy - pr.cy);
+    const differs = Math.abs(dCx) > 1 || Math.abs(dCy) > 1 || Math.abs((ref.tr.scale ?? 1) - (curTr.scale ?? 1)) > 0.01;
+    if (!differs && !STATE.dragInfo) {
+      boxEl.style.display = "none";
+      return false;
+    }
+
+    const leftPx = pr.left * s;
+    const widthPx = pr.width * s;
+    const stageW = 1080 * s;
+    boxEl.style.display = "block";
+    boxEl.style.left = `${leftPx}px`;
+    boxEl.style.top = `${pr.top * s}px`;
+    boxEl.style.width = `${widthPx}px`;
+    boxEl.style.height = `${pr.height * s}px`;
+    tagEl.textContent = `${prefix} ${ref.sceneId} · ΔX:${dCx >= 0 ? "+" : ""}${dCx} ΔY:${dCy >= 0 ? "+" : ""}${dCy}`;
+    // Clamp horizontally inside stage frame so scaled wide containers never clip tag text
+    if (prefix === "PREV") {
+      tagEl.style.left = `${Math.max(-leftPx + 4, -2)}px`;
+      tagEl.style.right = "auto";
+    } else {
+      const rightEdge = leftPx + widthPx;
+      tagEl.style.right = `${Math.max(rightEdge - stageW + 4, -2)}px`;
+      tagEl.style.left = "auto";
+    }
+    if (pr.cy < curRect.cy - 20) {
+      tagEl.style.top = "-19px";
+      tagEl.style.bottom = "auto";
+    } else {
+      tagEl.style.top = "auto";
+      tagEl.style.bottom = "-19px";
+    }
+
+    // Subtle full-canvas position ghost grids for alignment checks across slides
+    html += `<div class="ghost-grid-x ${clsSuffix}" style="top:${pr.top * s}px;"></div>`;
+    html += `<div class="ghost-grid-x ${clsSuffix}" style="top:${pr.bottom * s}px;"></div>`;
+    html += `<div class="ghost-grid-y ${clsSuffix}" style="left:${pr.left * s}px;"></div>`;
+    html += `<div class="ghost-grid-y ${clsSuffix}" style="left:${pr.right * s}px;"></div>`;
+    return true;
+  };
+
+  const prevShown = renderGhost(refs.prev, prevBox, document.getElementById("prev-ghost-tag"), "PREV", "");
+  const nextShown = renderGhost(refs.next, nextBox, document.getElementById("next-ghost-tag"), "NEXT", "next");
+
+  const activeRef = (refs.primary === refs.next && nextShown) ? refs.next : (prevShown ? refs.prev : (nextShown ? refs.next : null));
+  if (activeRef && activeRef.rect) {
+    const pr = activeRef.rect;
+    const dCx = Math.round(curRect.cx - pr.cx);
+    const dCy = Math.round(curRect.cy - pr.cy);
+    const contEl = document.getElementById("cont-delta");
+    if (contEl) {
+      const curScPct = Math.round((curTr.scale ?? 1) * 100);
+      contEl.textContent = `vs ${activeRef.sceneId}: ΔX ${dCx >= 0 ? "+" : ""}${dCx}px · ΔY ${dCy >= 0 ? "+" : ""}${dCy}px · ${curScPct}%`;
+    }
+    if (Math.abs(dCx) >= 3) {
+      const x1 = Math.min(curRect.cx, pr.cx) * s;
+      const wPx = Math.abs(curRect.cx - pr.cx) * s;
+      const yBar = Math.min(1896 * s, Math.max(curRect.bottom, pr.bottom) * s + 10);
+      html += `<div class="measure-bar-x" style="left:${x1}px;top:${yBar}px;width:${wPx}px;"></div>`;
+      html += `<div class="guide-pill rel" style="left:${Math.max(4, x1 + wPx / 2 - 26)}px;top:${yBar + 4}px;">ΔX ${dCx >= 0 ? "+" : ""}${dCx}px</div>`;
+    }
+    if (Math.abs(dCy) >= 3) {
+      const y1 = Math.min(curRect.cy, pr.cy) * s;
+      const hPx = Math.abs(curRect.cy - pr.cy) * s;
+      const rightGap = 1080 * s - Math.max(curRect.right, pr.right) * s;
+      if (rightGap >= 66) {
+        const xBar = Math.max(curRect.right, pr.right) * s + 10;
+        html += `<div class="measure-bar-y" style="left:${xBar}px;top:${y1}px;height:${hPx}px;"></div>`;
+        html += `<div class="guide-pill rel" style="left:${xBar + 6}px;top:${y1 + hPx / 2 - 8}px;">ΔY ${dCy >= 0 ? "+" : ""}${dCy}px</div>`;
+      } else {
+        const xBar = Math.max(8, Math.min(curRect.left, pr.left) * s - 10);
+        html += `<div class="measure-bar-y" style="left:${xBar}px;top:${y1}px;height:${hPx}px;"></div>`;
+        html += `<div class="guide-pill rel" style="left:${xBar + 6}px;top:${y1 - 18}px;">ΔY ${dCy >= 0 ? "+" : ""}${dCy}px</div>`;
+      }
+    }
+  }
+
+  // 2. Shift Axis-Lock Guide
+  if (lockAxis === "x") {
+    html += `<div class="guide-lock-x" style="top:${curRect.cy * s}px;"></div>`;
+  } else if (lockAxis === "y") {
+    html += `<div class="guide-lock-y" style="left:${curRect.cx * s}px;"></div>`;
+  }
+
+  // 3. Magnetic Snap Lines
+  for (const sn of activeSnaps) {
+    if (sn.axis === "x") {
+      html += `<div class="guide-line-x" style="left:${sn.pos * s}px;"></div>`;
+      html += `<div class="guide-pill" style="left:${sn.pos * s + 4}px;top:8px;">${sn.label}</div>`;
+    } else {
+      html += `<div class="guide-line-y" style="top:${sn.pos * s}px;"></div>`;
+      html += `<div class="guide-pill" style="left:8px;top:${sn.pos * s - 16}px;">${sn.label}</div>`;
+    }
+  }
+
+  guidesEl.innerHTML = html;
+}
+
+function updateSelectionBox() {
+  const box = document.getElementById("sel-box");
+  const doc = frameDoc();
+  if (doc) doc.querySelectorAll(".selected-el").forEach(x => x.classList.remove("selected-el"));
+  if (!STATE.selectedEl) {
+    box.style.display = "none";
+    renderRelativeAndSnapGuides(null, null);
+    return;
+  }
+  const el = findElementForEditId(STATE.selectedEl.editId);
+  if (!el) {
+    box.style.display = "none";
+    renderRelativeAndSnapGuides(null, null);
+    return;
+  }
+  el.classList.add("selected-el");
+
+  const r = el.getBoundingClientRect();
+  const tr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+  box.style.display = "block";
+  box.style.left = `${r.left * STATE.scale}px`;
+  box.style.top = `${r.top * STATE.scale}px`;
+  box.style.width = `${r.width * STATE.scale}px`;
+  box.style.height = `${r.height * STATE.scale}px`;
+
+  const lockSuffix = STATE.dragInfo?.lockAxis ? ` · LOCK ${STATE.dragInfo.lockAxis.toUpperCase()}` : "";
+  document.getElementById("sel-tag").textContent =
+    `${friendlyEditName(STATE.selectedEl.editId)} · X:${tr.dx || 0} Y:${tr.dy || 0} · ${Math.round((tr.scale ?? 1) * 100)}%${lockSuffix}`;
+
+  const curRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  const refs = findNeighborRefs(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+  renderRelativeAndSnapGuides(curRect, refs, STATE.dragInfo?.snaps || [], STATE.dragInfo?.lockAxis || null);
+}
+
+const POSE_LABELS = {
+  one_confident: "Char 1 · Confident",
+  one_shrug: "Char 1 · Shrug",
+  one_surprised: "Char 1 · Startled",
+  two_annoyed: "Char 2 · Annoyed",
+  two_questioning: "Char 2 · Questioning",
+  two_panicked: "Char 2 · Panicked"
+};
+
+function hasPoseCatalog() {
+  return !!(STATE.data?.project?.poses && Object.keys(STATE.data.project.poses).length);
+}
+
+function getPoseOptions() {
+  if (!hasPoseCatalog()) return [];
+  return Object.keys(STATE.data.project.poses).map(k => [k, POSE_LABELS[k] || k]);
+}
+
+function getSceneCharStatus(scene) {
+  if (!scene) return { visible: false, pose: "none", side: "left", defaultPose: "one_confident" };
+  const ovPose = STATE.overrides.poses?.[scene.id];
+  const baseChar = scene.char || scene.charAfter || null;
+  const side = ovPose?.side || baseChar?.side || "left";
+  const catalogKeys = hasPoseCatalog() ? Object.keys(STATE.data.project.poses) : [];
+  const defaultPose = baseChar?.pose || catalogKeys[0] || "one_confident";
+  if (ovPose?.pose === "none") return { visible: false, pose: "none", side, defaultPose };
+  if (ovPose?.pose) return { visible: true, pose: ovPose.pose, side, defaultPose };
+  if (scene.char?.pose) return { visible: true, pose: scene.char.pose, side, defaultPose };
+  if (scene.charAfter?.pose) {
+    const curSec = STATE.curFrame / STATE.fps;
+    if (curSec >= (scene.charAfter.at || 0)) {
+      return { visible: true, pose: scene.charAfter.pose, side, defaultPose };
+    }
+    return { visible: false, pose: "none", side, defaultPose };
+  }
+  return { visible: false, pose: "none", side, defaultPose };
+}
+
+async function setSceneCharacterVisibility(scene, dropIn, poseChoice) {
+  if (!scene) return;
+  if (!STATE.overrides.poses) STATE.overrides.poses = {};
+  const st = getSceneCharStatus(scene);
+  if (dropIn) {
+    const pose = (poseChoice && poseChoice !== "none") ? poseChoice : (st.defaultPose || "one_confident");
+    STATE.overrides.poses[scene.id] = { pose, side: st.side || "left" };
+    STATE.selectedEl = { sceneId: scene.id, editId: "char" };
+  } else {
+    STATE.overrides.poses[scene.id] = { pose: "none", side: st.side || "left" };
+    if (STATE.selectedEl?.sceneId === scene.id && STATE.selectedEl?.editId === "char") {
+      STATE.selectedEl = null;
+    }
+  }
+  STATE.dirtyOverrides = true;
+  document.getElementById("btn-save").classList.add("primary");
+  const w = frameWin();
+  if (w && w.__setOverrides) w.__setOverrides(STATE.overrides);
+  await syncStageFrame(true);
+  if (dropIn) {
+    const charEl = findElementForEditId("char");
+    const charImg = charEl?.querySelector("img");
+    if (charImg && !charImg.complete && charImg.decode) {
+      await charImg.decode().catch(() => {});
+      updateSelectionBox();
+    }
+  }
+  renderInspector();
+}
+
+function renderLayerList(scene) {
+  const list = document.getElementById("layer-list");
+  document.getElementById("active-scene-badge").textContent = `${scene.id} · ${scene.phase}`;
+  const els = getVisibleEditables();
+  // Deduplicate by editId
+  const seen = new Set();
+  const unique = [];
+  for (const el of els) {
+    if (!seen.has(el.dataset.editId)) {
+      seen.add(el.dataset.editId);
+      unique.push(el);
+    }
+  }
+  const canChar = hasPoseCatalog();
+  const hasVisibleChar = seen.has("char");
+  if (!unique.length && !canChar) {
+    list.innerHTML = `<div class="empty-state">No layers on stage.</div>`;
+    return;
+  }
+
+  let rowsHtml = "";
+  if (canChar && !hasVisibleChar) {
+    rowsHtml += `
+      <div class="layer-row">
+        <button class="layer-btn" type="button" data-char-toggle="add" title="Drop character into ${scene.id}">
+          <span>Character (Dropped)</span>
+          <span class="layer-kind">hidden</span>
+        </button>
+        <button class="btn-mini add" type="button" data-char-toggle="add" title="Drop character into ${scene.id}">+ Drop Char</button>
+      </div>
+    `;
+  }
+
+  rowsHtml += unique.map(el => {
+    const eid = el.dataset.editId;
+    const isSel = STATE.selectedEl && STATE.selectedEl.editId === eid;
+    if (eid === "char" && canChar) {
+      return `
+        <div class="layer-row">
+          <button class="layer-btn ${isSel ? "selected" : ""}" type="button" data-layer-id="${eid}">
+            <span>${friendlyEditName(eid)}</span>
+            <span class="layer-kind">${eid}</span>
+          </button>
+          <button class="btn-mini drop" type="button" data-char-toggle="drop" title="Remove character from ${scene.id}">Drop Out</button>
+        </div>
+      `;
+    }
+    return `
+      <button class="layer-btn ${isSel ? "selected" : ""}" type="button" data-layer-id="${eid}">
+        <span>${friendlyEditName(eid)}</span>
+        <span class="layer-kind">${eid}</span>
+      </button>
+    `;
+  }).join("");
+
+  list.innerHTML = rowsHtml;
+
+  list.querySelectorAll("[data-layer-id]").forEach(btn => {
+    btn.onclick = () => {
+      STATE.selectedCueIdx = null;
+      STATE.selectedEl = { sceneId: scene.id, editId: btn.dataset.layerId };
+      updateSelectionBox();
+      renderLayerList(scene);
+      renderTimelineSfx();
+      switchTab("inspector");
+      renderInspector();
+    };
+  });
+
+  list.querySelectorAll("[data-char-toggle]").forEach(btn => {
+    btn.onclick = () => {
+      const wantAdd = btn.dataset.charToggle === "add";
+      setSceneCharacterVisibility(scene, wantAdd);
+    };
+  });
+}
+
+// Parent Canvas Hit-Testing, Dragging & 4-Corner Resizing
+(() => {
+  const overlay = document.getElementById("stage-hit-overlay");
+  const selBox = document.getElementById("sel-box");
+  let action = null;
+
+  selBox.querySelectorAll(".resize-handle").forEach(handle => {
+    handle.addEventListener("pointerdown", (ev) => {
+      if (!STATE.selectedEl) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      handle.setPointerCapture(ev.pointerId);
+      const tr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+      const el = findElementForEditId(STATE.selectedEl.editId);
+      const r = el ? el.getBoundingClientRect() : { width: 250, height: 250 };
+      action = {
+        type: "resize",
+        elTarget: handle,
+        pointerId: ev.pointerId,
+        corner: handle.dataset.corner,
+        sceneId: STATE.selectedEl.sceneId,
+        editId: STATE.selectedEl.editId,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        origScale: tr.scale ?? 1,
+        baseDim: Math.max(120, Math.min(r.width, r.height) / (tr.scale ?? 1))
+      };
+    });
+  });
+
+  overlay.addEventListener("pointerdown", (ev) => {
+    const w = frameWin();
+    const doc = frameDoc();
+    if (!w || !doc) return;
+
+    // Hit test inside iframe stage coordinates
+    const rect = overlay.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) / STATE.scale;
+    const sy = (ev.clientY - rect.top) / STATE.scale;
+    const hits = doc.elementsFromPoint(sx, sy);
+
+    let chosen = null;
+    const editableHits = hits.map(h => h.closest("[data-edit-id]")).filter(Boolean);
+    if (editableHits.length) {
+      chosen = editableHits.find(e => e.dataset.editId === "char" || e.classList.contains("stamp-wrap"))
+        || editableHits[0];
+    }
+
+    const curScene = w.__findScene(STATE.curFrame / STATE.fps);
+    if (!chosen) {
+      STATE.selectedEl = null;
+      updateSelectionBox();
+      if (curScene) renderLayerList(curScene);
+      renderInspector();
+      return;
+    }
+
+    ev.preventDefault();
+    overlay.setPointerCapture(ev.pointerId);
+    const sceneId = chosen.dataset.sceneId || (curScene && curScene.id) || "S01";
+    const editId = chosen.dataset.editId;
+    STATE.selectedCueIdx = null;
+    STATE.selectedEl = { sceneId, editId };
+    const tr = getTransform(sceneId, editId);
+    const base = getBaseRect(sceneId, editId);
+    const refs = findNeighborRefs(sceneId, editId);
+    action = {
+      type: "move",
+      elTarget: overlay,
+      pointerId: ev.pointerId,
+      sceneId,
+      editId,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      origDx: tr.dx || 0,
+      origDy: tr.dy || 0,
+      origScale: tr.scale ?? 1,
+      base,
+      refs,
+      lockAxis: null
+    };
+    STATE.dragInfo = { lockAxis: null, snaps: [] };
+    overlay.style.cursor = "grabbing";
+    updateSelectionBox();
+    if (curScene) renderLayerList(curScene);
+    renderTimelineSfx();
+    switchTab("inspector");
+    renderInspector();
+  });
+
+  const onMove = async (ev) => {
+    if (!action || ev.pointerId !== action.pointerId) return;
+    if (action.type === "move") {
+      let rawDx = Math.round(action.origDx + (ev.clientX - action.startX) / STATE.scale);
+      let rawDy = Math.round(action.origDy + (ev.clientY - action.startY) / STATE.scale);
+
+      // Shift + Drag axis lock
+      if (ev.shiftKey) {
+        const mdx = Math.abs(rawDx - action.origDx);
+        const mdy = Math.abs(rawDy - action.origDy);
+        if (!action.lockAxis && (mdx >= 4 || mdy >= 4)) {
+          action.lockAxis = mdx >= mdy ? "x" : "y";
+        }
+        if (action.lockAxis === "x") rawDy = action.origDy;
+        if (action.lockAxis === "y") rawDx = action.origDx;
+      } else {
+        action.lockAxis = null;
+      }
+
+      // Magnetic anchoring to prev/next slide + canvas centers/safe zones (hold Alt to bypass)
+      const snaps = [];
+      if (STATE.snap && !ev.altKey && action.base) {
+        const THRESH = 12;
+        const cand = rectWithTransform(action.base, { dx: rawDx, dy: rawDy, scale: action.origScale });
+        if (cand) {
+          const xAnchors = [];
+          const yAnchors = [];
+          for (const [ref, pfx] of [[action.refs?.prev, "PREV"], [action.refs?.next, "NEXT"]]) {
+            if (!ref || !ref.rect) continue;
+            const pr = ref.rect;
+            const rs = `${pfx} ${ref.sceneId}`;
+            xAnchors.push({ val: pr.cx, prop: "cx", label: `${rs} X` });
+            xAnchors.push({ val: pr.left, prop: "left", label: `${rs} L` });
+            xAnchors.push({ val: pr.right, prop: "right", label: `${rs} R` });
+            yAnchors.push({ val: pr.cy, prop: "cy", label: `${rs} Y` });
+            yAnchors.push({ val: pr.top, prop: "top", label: `${rs} T` });
+            yAnchors.push({ val: pr.bottom, prop: "bottom", label: `${rs} B` });
+          }
+          xAnchors.push({ val: 540, prop: "cx", label: "CENTER X" });
+          xAnchors.push({ val: 56, prop: "left", label: "SAFE L" });
+          xAnchors.push({ val: 1024, prop: "right", label: "SAFE R" });
+          yAnchors.push({ val: 960, prop: "cy", label: "CENTER Y" });
+          yAnchors.push({ val: 210, prop: "top", label: "HUD TOP" });
+          yAnchors.push({ val: 1418, prop: "top", label: "CAPTION Y" });
+
+          if (action.lockAxis !== "y") {
+            let bestX = null;
+            for (const a of xAnchors) {
+              const diff = a.val - cand[a.prop];
+              if (Math.abs(diff) <= THRESH && (!bestX || Math.abs(diff) < Math.abs(bestX.diff))) {
+                bestX = { diff, pos: a.val, label: a.label };
+              }
+            }
+            if (bestX) {
+              rawDx = Math.round(rawDx + bestX.diff);
+              snaps.push({ axis: "x", pos: bestX.pos, label: bestX.label });
+            }
+          }
+          if (action.lockAxis !== "x") {
+            let bestY = null;
+            for (const a of yAnchors) {
+              const diff = a.val - cand[a.prop];
+              if (Math.abs(diff) <= THRESH && (!bestY || Math.abs(diff) < Math.abs(bestY.diff))) {
+                bestY = { diff, pos: a.val, label: a.label };
+              }
+            }
+            if (bestY) {
+              rawDy = Math.round(rawDy + bestY.diff);
+              snaps.push({ axis: "y", pos: bestY.pos, label: bestY.label });
+            }
+          }
+        }
+      }
+
+      STATE.dragInfo = { lockAxis: action.lockAxis, snaps };
+      setTransform(action.sceneId, action.editId, { dx: rawDx, dy: rawDy });
+      await syncStageFrame(false);
+    } else if (action.type === "resize") {
+      const signX = action.corner.includes("w") ? -1 : 1;
+      const signY = action.corner.includes("n") ? -1 : 1;
+      const deltaPx = ((ev.clientX - action.startX) * signX + (ev.clientY - action.startY) * signY) * 0.5 / STATE.scale;
+      const newScale = Math.max(0.35, Math.min(2.2, Number((action.origScale + deltaPx / action.baseDim).toFixed(2))));
+      setTransform(action.sceneId, action.editId, { scale: newScale });
+      await syncStageFrame(false);
+    }
+  };
+  window.addEventListener("pointermove", onMove);
+
+  const endAction = (ev) => {
+    if (!action || ev.pointerId !== action.pointerId) return;
+    action = null;
+    STATE.dragInfo = null;
+    overlay.style.cursor = "default";
+    updateSelectionBox();
+    renderInspector();
+  };
+  window.addEventListener("pointerup", endAction);
+  window.addEventListener("pointercancel", endAction);
+})();
+
+async function syncStageFrame(refreshLists = true) {
+  const w = frameWin();
+  if (!w || !w.__renderFrame) return;
+  await w.__renderFrame(STATE.curFrame);
+
+  const totalDur = STATE.totalFrames / STATE.fps;
+  const curSec = STATE.curFrame / STATE.fps;
+  document.getElementById("time-readout").textContent = `${fmtTime(curSec)} / ${fmtTime(totalDur)}`;
+  document.getElementById("playhead").style.left = `${(curSec * STATE.pxPerSec).toFixed(1)}px`;
+
+  const curScene = w.__findScene(curSec);
+  const sceneId = curScene ? curScene.id : null;
+  document.querySelectorAll(".tl-scene-block").forEach(el => {
+    el.classList.toggle("active", sceneId && el.dataset.sceneId === sceneId);
+  });
+
+  updateSelectionBox();
+
+  if (refreshLists && curScene) {
+    if (sceneId !== STATE.lastSceneId) {
+      STATE.lastSceneId = sceneId;
+      if (STATE.selectedEl && STATE.selectedEl.sceneId !== sceneId) {
+        const eid = STATE.selectedEl.editId;
+        if (eid === "hud" || eid === "caption" || findElementForEditId(eid)) {
+          STATE.selectedEl = { sceneId, editId: eid };
+        } else {
+          STATE.selectedEl = null;
+        }
+      }
+      updateSelectionBox();
+      renderLayerList(curScene);
+      const insp = document.getElementById("tab-inspector");
+      const activeTag = document.activeElement?.tagName;
+      const isEditingInput = insp.contains(document.activeElement) && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
+      if (!isEditingInput) renderInspector();
+    } else {
+      renderLayerList(curScene);
+    }
+  } else if (STATE.selectedEl) {
+    const tr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+    const dxEl = document.getElementById("ov-dx");
+    const dyEl = document.getElementById("ov-dy");
+    const scEl = document.getElementById("ov-scale");
+    const scRng = document.getElementById("ov-scale-rng");
+    const scLbl = document.querySelector('label[for="ov-scale"]');
+    const pctVal = Math.round((tr.scale ?? 1) * 100);
+    if (dxEl && document.activeElement !== dxEl) dxEl.value = tr.dx || 0;
+    if (dyEl && document.activeElement !== dyEl) dyEl.value = tr.dy || 0;
+    if (scEl && document.activeElement !== scEl) scEl.value = pctVal;
+    if (scRng && document.activeElement !== scRng) scRng.value = pctVal;
+    if (scLbl) scLbl.textContent = `Size (${pctVal}%)`;
+    const cropPairs = [["ov-crop-t", tr.cropT], ["ov-crop-r", tr.cropR], ["ov-crop-b", tr.cropB], ["ov-crop-l", tr.cropL]];
+    for (const [id, val] of cropPairs) {
+      const cel = document.getElementById(id);
+      if (cel && document.activeElement !== cel) cel.value = val || 0;
+    }
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    const active = b.dataset.tab === name;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.getElementById("tab-inspector").style.display = name === "inspector" ? "flex" : "none";
+  document.getElementById("tab-sfxlib").style.display = name === "sfxlib" ? "flex" : "none";
+}
+
+document.querySelectorAll(".tab-btn").forEach(b => {
+  b.onclick = () => {
+    switchTab(b.dataset.tab);
+    if (b.dataset.tab === "inspector") renderInspector();
+    if (b.dataset.tab === "sfxlib") renderSfxLibrary();
+  };
+});
+
+function renderInspector() {
+  const box = document.getElementById("tab-inspector");
+  const w = frameWin();
+  const doc = frameDoc();
+  if (!w || !doc) return;
+  const curSec = STATE.curFrame / STATE.fps;
+  const curScene = w.__findScene(curSec);
+  const sceneId = curScene ? curScene.id : "S01";
+
+  // Mode A: Selected SFX cue from Timeline
+  if (STATE.selectedCueIdx !== null && STATE.cues[STATE.selectedCueIdx]) {
+    const idx = STATE.selectedCueIdx;
+    const c = STATE.cues[idx];
+    const catMeta = STATE.catalog.find(x => x.id === c.id);
+    box.innerHTML = `
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>SFX Cue #${idx + 1}</strong>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-aud-cue" class="btn" type="button" style="padding:3px 8px;font-size:11px;">Audition</button>
+            <button id="btn-del-cue" class="btn danger" type="button" style="padding:3px 8px;font-size:11px;">${STATE.confirmDelCue === idx ? "Confirm?" : "Delete"}</button>
+          </div>
+        </div>
+        <div class="mono" style="font-size:11px;font-weight:700;word-break:break-all;">${catMeta ? catMeta.title : c.id}</div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="cue-ts">Start on Timeline (s)</label>
+            <input id="cue-ts" class="input mono" type="number" step="0.05" value="${c.timeline_start_seconds ?? 0}" />
+          </div>
+          <div class="field">
+            <label for="cue-gain">Volume (dB)</label>
+            <input id="cue-gain" class="input mono" type="number" step="1" min="-30" max="6" value="${c.gain_db ?? -12}" />
+          </div>
+          <div class="field">
+            <label for="cue-ss">Trim Source Start (s)</label>
+            <input id="cue-ss" class="input mono" type="number" step="0.05" min="0" value="${c.source_start_seconds ?? 0}" />
+          </div>
+          <div class="field">
+            <label for="cue-dur">Duration (s)</label>
+            <input id="cue-dur" class="input mono" type="number" step="0.05" min="0.1" value="${c.duration_seconds ?? 0.65}" />
+          </div>
+        </div>
+        <button id="btn-apply-sfx" class="btn primary" type="button">Apply Audio Mix (-14 LUFS)</button>
+      </div>
+    `;
+
+    const bindCue = (id, key) => {
+      document.getElementById(id).oninput = (e) => {
+        c[key] = Number(e.target.value) || 0;
+        markAudioDirty();
+        renderTimelineSfx();
+      };
+    };
+    bindCue("cue-ts", "timeline_start_seconds");
+    bindCue("cue-gain", "gain_db");
+    bindCue("cue-ss", "source_start_seconds");
+    bindCue("cue-dur", "duration_seconds");
+    document.getElementById("btn-aud-cue").onclick = () => {
+      STATE.previewAudio.src = `/api/sfx/preview?id=${encodeURIComponent(c.id)}`;
+      STATE.previewAudio.play();
+    };
+    document.getElementById("btn-del-cue").onclick = () => {
+      if (STATE.confirmDelCue === idx) {
+        STATE.cues.splice(idx, 1);
+        STATE.selectedCueIdx = null;
+        STATE.confirmDelCue = null;
+        markAudioDirty();
+        renderTimelineSfx();
+        renderInspector();
+      } else {
+        STATE.confirmDelCue = idx;
+        renderInspector();
+      }
+    };
+    document.getElementById("btn-apply-sfx").onclick = applyAudioMix;
+    return;
+  }
+
+  // Mode B: Stage Element / Text / Caption Inspector
+  const canChar = hasPoseCatalog();
+  const charSt = getSceneCharStatus(curScene);
+  let elHtml = `<div class="empty-state">Click any character PNG, card, window, stamp, or caption on the stage to move, resize, or crop it, or click an SFX clip on the timeline below.</div>`;
+  if (STATE.selectedEl) {
+    const { sceneId: sId, editId } = STATE.selectedEl;
+    const tr = getTransform(sId, editId);
+    const pct = Math.round((tr.scale ?? 1) * 100);
+
+    let poseHtml = "";
+    if (editId === "char" && canChar) {
+      const curPose = STATE.overrides.poses?.[sId]?.pose || curScene?.char?.pose || charSt.defaultPose;
+      const curSide = STATE.overrides.poses?.[sId]?.side || curScene?.char?.side || "left";
+      const poseOpts = [["none", "Hidden (Dropped Out)"], ...getPoseOptions()];
+      poseHtml = `
+        <div class="field-grid">
+          <div class="field">
+            <label for="char-pose">Character Pose</label>
+            <select id="char-pose" class="select">
+              ${poseOpts.map(([v, lbl]) => `<option value="${v}" ${curPose === v ? "selected" : ""}>${lbl}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="char-side">Anchor Side</label>
+            <select id="char-side" class="select">
+              <option value="left" ${curSide === "left" ? "selected" : ""}>Left</option>
+              <option value="right" ${curSide === "right" ? "selected" : ""}>Right</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-drop-char-insp" class="btn danger" type="button" style="justify-content:center;padding:5px 8px;font-size:11px;">Drop Character Out (${sId})</button>
+      `;
+    }
+
+    const cropHtml = `
+      <div style="border-top:1.5px solid #111;padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:12px;">Crop Subject (%)</strong>
+          <button id="btn-crop-reset" class="btn-mini" type="button">Reset Crop</button>
+        </div>
+        <div class="crop-presets">
+          <button class="btn-mini" type="button" data-crop-preset="0,0,0,0">Full</button>
+          <button class="btn-mini" type="button" data-crop-preset="0,0,28,0">Waist-Up</button>
+          <button class="btn-mini" type="button" data-crop-preset="0,0,46,0">Chest-Up</button>
+          <button class="btn-mini" type="button" data-crop-preset="0,12,0,12">Tight Sides</button>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="ov-crop-t">Top %</label>
+            <input id="ov-crop-t" class="input mono" type="number" min="0" max="90" step="2" value="${tr.cropT || 0}" />
+          </div>
+          <div class="field">
+            <label for="ov-crop-b">Bottom %</label>
+            <input id="ov-crop-b" class="input mono" type="number" min="0" max="90" step="2" value="${tr.cropB || 0}" />
+          </div>
+          <div class="field">
+            <label for="ov-crop-l">Left %</label>
+            <input id="ov-crop-l" class="input mono" type="number" min="0" max="90" step="2" value="${tr.cropL || 0}" />
+          </div>
+          <div class="field">
+            <label for="ov-crop-r">Right %</label>
+            <input id="ov-crop-r" class="input mono" type="number" min="0" max="90" step="2" value="${tr.cropR || 0}" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    const refs = findNeighborRefs(sId, editId);
+    const curBase = getBaseRect(sId, editId);
+    const curR = rectWithTransform(curBase, tr);
+    const primaryRef = refs.primary;
+    let deltaLineHtml = "";
+    if (primaryRef && primaryRef.rect && curR) {
+      const dCx = Math.round(curR.cx - primaryRef.rect.cx);
+      const dCy = Math.round(curR.cy - primaryRef.rect.cy);
+      const prevPct = Math.round((primaryRef.tr.scale ?? 1) * 100);
+      deltaLineHtml = `
+        <div id="cont-delta" class="mono" style="font-size:11px;font-weight:700;color:#0F766E;">
+          vs ${primaryRef.sceneId}: ΔX ${dCx >= 0 ? "+" : ""}${dCx}px · ΔY ${dCy >= 0 ? "+" : ""}${dCy}px · ${prevPct}%
+        </div>`;
+    }
+    const matchBtns = [];
+    if (refs.prev?.rect) matchBtns.push(`<button id="btn-match-prev" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.prev.sceneId}</button>`);
+    if (refs.next?.rect) matchBtns.push(`<button id="btn-match-next" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.next.sceneId}</button>`);
+    const contHtml = `
+      <div style="border-top:1.5px solid #111;padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:6px;">
+        ${deltaLineHtml}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${matchBtns.join("")}
+          <button id="btn-sync-all" class="btn primary" type="button" style="flex:1;min-width:120px;justify-content:center;padding:4px 6px;font-size:11px;">Apply All Slides</button>
+        </div>
+      </div>
+    `;
+
+    elHtml = `
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${friendlyEditName(editId)} (${sId})</strong>
+          <button id="btn-reset-el" class="btn" type="button" style="padding:3px 8px;font-size:11px;">Reset</button>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="ov-dx">Move X (px)</label>
+            <input id="ov-dx" class="input mono" type="number" step="4" value="${tr.dx || 0}" />
+          </div>
+          <div class="field">
+            <label for="ov-dy">Move Y (px)</label>
+            <input id="ov-dy" class="input mono" type="number" step="4" value="${tr.dy || 0}" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ov-scale">Size (${pct}%)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="ov-scale-rng" type="range" min="35" max="220" step="2" value="${pct}" style="flex:1;" aria-label="Scale percentage slider" />
+            <input id="ov-scale" class="input mono" type="number" min="35" max="220" step="5" value="${pct}" style="width:68px;" />
+          </div>
+        </div>
+        ${cropHtml}
+        ${poseHtml}
+        ${contHtml}
+      </div>
+    `;
+  }
+
+  let sceneCharCardHtml = "";
+  if (canChar && curScene && STATE.selectedEl?.editId !== "char") {
+    if (charSt.visible) {
+      sceneCharCardHtml = `
+        <div class="card-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>Scene Character (${sceneId})</strong>
+            <span class="mono" style="font-size:10px;color:var(--ink-muted);">${POSE_LABELS[charSt.pose] || charSt.pose}</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-sel-char-scene" class="btn" type="button" style="flex:1;justify-content:center;padding:5px 8px;font-size:11px;">Edit / Crop Char</button>
+            <button id="btn-drop-char-scene" class="btn danger" type="button" style="flex:1;justify-content:center;padding:5px 8px;font-size:11px;">Drop Out</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const pOpts = getPoseOptions();
+      sceneCharCardHtml = `
+        <div class="card-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Scene Character (${sceneId})</strong>
+            <span class="mono" style="font-size:10px;color:var(--warn);">NONE / DROPPED</span>
+          </div>
+          <div class="field">
+            <label for="dropin-pose-sel">Character Pose</label>
+            <select id="dropin-pose-sel" class="select">
+              ${pOpts.map(([v, lbl]) => `<option value="${v}" ${charSt.defaultPose === v ? "selected" : ""}>${lbl}</option>`).join("")}
+            </select>
+          </div>
+          <button id="btn-add-char-scene" class="btn primary" type="button" style="justify-content:center;">Drop Character Into ${sceneId}</button>
+        </div>
+      `;
+    }
+  }
+
+  // Texts in selected element OR whole current scene
+  const targetRoot = STATE.selectedEl ? (findElementForEditId(STATE.selectedEl.editId) || doc) : doc;
+  let textEls = Array.from(targetRoot.querySelectorAll("[data-text-key]")).filter(el => el.dataset.textKey);
+  if (STATE.selectedEl && targetRoot.dataset && targetRoot.dataset.textKey) {
+    textEls = [targetRoot];
+  }
+  const seen = new Set();
+  const textItems = [];
+  for (const el of textEls) {
+    const k = el.dataset.textKey;
+    if (!seen.has(k)) { seen.add(k); textItems.push({ key: k, val: el.textContent }); }
+  }
+
+  const textsHtml = textItems.length
+    ? `<div class="card-box">
+         <strong>Text Content</strong>
+         ${textItems.map((it, i) => `
+           <div class="field">
+             <label for="txt-f-${i}">${friendlyTextLabel(it.key)}</label>
+             <input id="txt-f-${i}" class="input" data-tkey="${it.key}" type="text" value="${it.val.replace(/"/g, "&quot;")}" />
+           </div>
+         `).join("")}
+       </div>`
+    : "";
+
+  // Active Caption Chunk Editor right here
+  const activeChunk = (STATE.data?.words?.chunks || []).find(c => curSec >= c.start - 0.04 && curSec <= c.end + 0.14);
+  const capVal = activeChunk ? (STATE.overrides.captions?.[String(activeChunk.index)] ?? activeChunk.words.map(w => w.clean).join(" ")) : "";
+  const capHtml = activeChunk
+    ? `<div class="card-box">
+         <strong>Active Caption (${fmtTime(activeChunk.start)})</strong>
+         <input id="active-cap-inp" class="input" type="text" value="${capVal.replace(/"/g, "&quot;")}" aria-label="Edit active caption words" />
+       </div>`
+    : "";
+
+  box.innerHTML = `${elHtml}${sceneCharCardHtml}${textsHtml}${capHtml}`;
+
+  if (STATE.selectedEl) {
+    const { sceneId: sId, editId } = STATE.selectedEl;
+    document.getElementById("ov-dx").oninput = (e) => { setTransform(sId, editId, { dx: Number(e.target.value) || 0 }); syncStageFrame(false); };
+    document.getElementById("ov-dy").oninput = (e) => { setTransform(sId, editId, { dy: Number(e.target.value) || 0 }); syncStageFrame(false); };
+    const syncPct = (v) => {
+      const clamped = Math.max(35, Math.min(220, Number(v) || 100));
+      document.getElementById("ov-scale").value = clamped;
+      document.getElementById("ov-scale-rng").value = clamped;
+      document.querySelector('label[for="ov-scale"]').textContent = `Size (${clamped}%)`;
+      setTransform(sId, editId, { scale: Number((clamped / 100).toFixed(2)) });
+      syncStageFrame(false);
+    };
+    document.getElementById("ov-scale").oninput = (e) => syncPct(e.target.value);
+    document.getElementById("ov-scale-rng").oninput = (e) => syncPct(e.target.value);
+
+    const clampCrop = (v) => Math.max(0, Math.min(90, Math.round(Number(v) || 0)));
+    const cropFieldMap = [["ov-crop-t", "cropT"], ["ov-crop-r", "cropR"], ["ov-crop-b", "cropB"], ["ov-crop-l", "cropL"]];
+    for (const [elId, fieldKey] of cropFieldMap) {
+      const inp = document.getElementById(elId);
+      if (inp) {
+        inp.oninput = (e) => {
+          setTransform(sId, editId, { [fieldKey]: clampCrop(e.target.value) });
+          syncStageFrame(false);
+        };
+      }
+    }
+    const applyCropPatch = (t, r, b, l) => {
+      setTransform(sId, editId, { cropT: t, cropR: r, cropB: b, cropL: l });
+      const vals = [["ov-crop-t", t], ["ov-crop-r", r], ["ov-crop-b", b], ["ov-crop-l", l]];
+      for (const [id, v] of vals) {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      }
+      syncStageFrame(false);
+    };
+    const btnCropReset = document.getElementById("btn-crop-reset");
+    if (btnCropReset) btnCropReset.onclick = () => applyCropPatch(0, 0, 0, 0);
+    box.querySelectorAll("[data-crop-preset]").forEach(btn => {
+      btn.onclick = () => {
+        const [t, r, b, l] = btn.dataset.cropPreset.split(",").map(n => clampCrop(n));
+        applyCropPatch(t, r, b, l);
+      };
+    });
+
+    document.getElementById("btn-reset-el").onclick = async () => {
+      if (STATE.overrides.transforms?.[sId]) delete STATE.overrides.transforms[sId][editId];
+      if (editId === "char" && STATE.overrides.poses?.[sId]) delete STATE.overrides.poses[sId];
+      STATE.dirtyOverrides = true;
+      document.getElementById("btn-save").classList.add("primary");
+      w.__setOverrides(STATE.overrides);
+      await syncStageFrame(true);
+      renderInspector();
+    };
+
+    const refsMatch = findNeighborRefs(sId, editId);
+    const bindMatchBtn = (btnId, refObj) => {
+      const btn = document.getElementById(btnId);
+      if (!btn || !refObj) return;
+      btn.onclick = async () => {
+        const curBase = getBaseRect(sId, editId);
+        setTransform(sId, editId, computeMatchTransform(curBase, refObj.rect, refObj.tr));
+        await syncStageFrame(true);
+        renderInspector();
+      };
+    };
+    bindMatchBtn("btn-match-prev", refsMatch.prev);
+    bindMatchBtn("btn-match-next", refsMatch.next);
+
+    const btnSyncAll = document.getElementById("btn-sync-all");
+    if (btnSyncAll) {
+      btnSyncAll.onclick = async () => {
+        const curTr = getTransform(sId, editId);
+        const curBase = getBaseRect(sId, editId);
+        const curR = rectWithTransform(curBase, curTr);
+        const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
+        const cropPatch = {
+          cropT: curTr.cropT || 0,
+          cropR: curTr.cropR || 0,
+          cropB: curTr.cropB || 0,
+          cropL: curTr.cropL || 0
+        };
+        let applied = 0;
+        for (const sc of scenes) {
+          const targetBase = STATE.sceneBaseRects?.[sc.id]?.[editId];
+          if (!targetBase && editId !== "caption" && editId !== "hud") continue;
+          const exactSameBase = curBase && targetBase &&
+            curBase.left === targetBase.left && curBase.top === targetBase.top &&
+            curBase.width === targetBase.width && curBase.height === targetBase.height &&
+            !!curBase.originBottom === !!targetBase.originBottom;
+          const nextTr = exactSameBase
+            ? { dx: curTr.dx || 0, dy: curTr.dy || 0, scale: curTr.scale ?? 1, rotate: curTr.rotate || 0, ...cropPatch }
+            : computeMatchTransform(targetBase || curBase, curR, curTr);
+          setTransform(sc.id, editId, nextTr);
+          applied++;
+        }
+        await syncStageFrame(true);
+        renderInspector();
+        notify(`Applied ${friendlyEditName(editId)} position & crop across ${applied} slides!`);
+      };
+    }
+
+    const poseSel = document.getElementById("char-pose");
+    const sideSel = document.getElementById("char-side");
+    if (poseSel && sideSel) {
+      const updatePose = async () => {
+        if (!STATE.overrides.poses) STATE.overrides.poses = {};
+        STATE.overrides.poses[sId] = { pose: poseSel.value, side: sideSel.value };
+        if (poseSel.value === "none" && STATE.selectedEl?.sceneId === sId && STATE.selectedEl?.editId === "char") {
+          STATE.selectedEl = null;
+        }
+        STATE.dirtyOverrides = true;
+        document.getElementById("btn-save").classList.add("primary");
+        w.__setOverrides(STATE.overrides);
+        await syncStageFrame(true);
+        renderInspector();
+      };
+      poseSel.onchange = updatePose;
+      sideSel.onchange = updatePose;
+    }
+
+    const btnDropInsp = document.getElementById("btn-drop-char-insp");
+    if (btnDropInsp) {
+      btnDropInsp.onclick = () => setSceneCharacterVisibility(curScene, false);
+    }
+  }
+
+  const btnSelCharScene = document.getElementById("btn-sel-char-scene");
+  if (btnSelCharScene) {
+    btnSelCharScene.onclick = () => {
+      STATE.selectedEl = { sceneId, editId: "char" };
+      updateSelectionBox();
+      renderLayerList(curScene);
+      renderInspector();
+    };
+  }
+  const btnDropCharScene = document.getElementById("btn-drop-char-scene");
+  if (btnDropCharScene) {
+    btnDropCharScene.onclick = () => setSceneCharacterVisibility(curScene, false);
+  }
+  const btnAddCharScene = document.getElementById("btn-add-char-scene");
+  if (btnAddCharScene) {
+    btnAddCharScene.onclick = () => {
+      const pVal = document.getElementById("dropin-pose-sel")?.value;
+      setSceneCharacterVisibility(curScene, true, pVal);
+    };
+  }
+
+  box.querySelectorAll("[data-tkey]").forEach(inp => {
+    inp.oninput = () => {
+      STATE.overrides.texts[inp.dataset.tkey] = inp.value;
+      STATE.dirtyOverrides = true;
+      document.getElementById("btn-save").classList.add("primary");
+      w.__setOverrides(STATE.overrides);
+      syncStageFrame(false);
+    };
+  });
+
+  const capInp = document.getElementById("active-cap-inp");
+  if (capInp && activeChunk) {
+    capInp.oninput = () => {
+      STATE.overrides.captions[String(activeChunk.index)] = capInp.value;
+      STATE.dirtyOverrides = true;
+      document.getElementById("btn-save").classList.add("primary");
+      w.__setOverrides(STATE.overrides);
+      syncStageFrame(false);
+    };
+  }
+}
+
+function renderSfxLibrary() {
+  const container = document.getElementById("tab-sfxlib");
+  container.innerHTML = `
+    <div class="field-grid">
+      <input id="sfx-q" class="input" type="text" placeholder="Search whoosh, tap..." aria-label="Search fun-sfx library" />
+      <select id="sfx-cat" class="select" aria-label="Category filter">
+        <option value="">All Categories</option>
+        <option value="transition">Transition</option>
+        <option value="interface">Interface</option>
+        <option value="impact">Impact</option>
+        <option value="reaction">Reaction</option>
+        <option value="game">Game</option>
+        <option value="ambience">Ambience</option>
+      </select>
+    </div>
+    <div id="sfx-results" style="display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto;"></div>
+    <div class="notice">${STATE.ownershipNotice || "Bundled sounds carry unverified rights; ownership remains with respective owners."}</div>
+  `;
+
+  const paintList = () => {
+    const q = (document.getElementById("sfx-q").value || "").toLowerCase();
+    const cat = document.getElementById("sfx-cat").value;
+    const matches = STATE.catalog.filter(s =>
+      (!cat || s.category === cat) &&
+      (!q || s.id.includes(q) || s.title.toLowerCase().includes(q) || s.intent.toLowerCase().includes(q))
+    );
+    const listEl = document.getElementById("sfx-results");
+    if (!matches.length) {
+      listEl.innerHTML = `<div class="empty-state">No matching sound effects.</div>`;
+      return;
+    }
+    listEl.innerHTML = matches.map(s => `
+      <div style="border:1.5px solid #111;padding:6px 8px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.title}</div>
+          <div class="mono" style="font-size:10px;color:var(--ink-muted);">${s.category} · ${Number(s.duration_seconds).toFixed(2)}s</div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn" type="button" data-aud="${s.id}" style="padding:3px 7px;font-size:11px;">Play</button>
+          <button class="btn primary" type="button" data-add="${s.id}" style="padding:3px 7px;font-size:11px;">+ Drop</button>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-aud]").forEach(b => {
+      b.onclick = () => {
+        STATE.previewAudio.src = `/api/sfx/preview?id=${encodeURIComponent(b.dataset.aud)}`;
+        STATE.previewAudio.play();
+      };
+    });
+    listEl.querySelectorAll("[data-add]").forEach(b => {
+      b.onclick = () => {
+        const s = STATE.catalog.find(x => x.id === b.dataset.add);
+        const curSec = Number((STATE.curFrame / STATE.fps).toFixed(2));
+        STATE.cues.push({
+          id: s.id,
+          timeline_start_seconds: curSec,
+          source_start_seconds: 0.0,
+          duration_seconds: Math.min(0.85, Number(s.duration_seconds) || 0.65),
+          gain_db: -12,
+          fade_ms: 15,
+          purpose: `Added at ${curSec}s`
+        });
+        STATE.selectedCueIdx = STATE.cues.length - 1;
+        STATE.selectedEl = null;
+        markAudioDirty();
+        renderTimelineSfx();
+        switchTab("inspector");
+        renderInspector();
+        notify(`Placed ${s.title} at ${curSec}s — click Apply Audio Mix to hear it in playback.`);
+      };
+    });
+  };
+  document.getElementById("sfx-q").oninput = paintList;
+  document.getElementById("sfx-cat").onchange = paintList;
+  paintList();
+}
+
+function markAudioDirty() {
+  STATE.dirtyAudio = true;
+  document.getElementById("btn-remix-tl").classList.add("primary");
+}
+
+async function applyAudioMix() {
+  try {
+    const btn = document.getElementById("btn-remix-tl");
+    btn.disabled = true;
+    btn.textContent = "Mixing...";
+    const res = await api(`/api/audio/remix?project=${STATE.project}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cue_sheet: { bgm: "0% (none)", cues: STATE.cues } }),
+    });
+    document.getElementById("audio-player").src = res.audio_url;
+    STATE.dirtyAudio = false;
+    btn.classList.remove("primary");
+    notify("Audio mix updated (-14 LUFS)!", "ok");
+  } catch (e) {
+    notify(e.message, "err");
+  } finally {
+    const btn = document.getElementById("btn-remix-tl");
+    btn.disabled = false;
+    btn.textContent = "Apply Audio Mix";
+  }
+}
+document.getElementById("btn-remix-tl").onclick = applyAudioMix;
+document.getElementById("btn-add-sfx-tab").onclick = () => { switchTab("sfxlib"); renderSfxLibrary(); };
+
+// Multi-Track Timeline Rendering & Interactions
+function updateTimelineLayout() {
+  const scrollEl = document.getElementById("tl-scroll");
+  const totalDur = Math.max(1, STATE.totalFrames / STATE.fps);
+  if (STATE.zoomMode === "fit") {
+    STATE.pxPerSec = Math.max(8, (scrollEl.clientWidth - 16) / totalDur);
+  } else {
+    STATE.pxPerSec = Number(STATE.zoomMode);
+  }
+  const totalPx = Math.ceil(totalDur * STATE.pxPerSec + 16);
+  document.getElementById("tl-tracks").style.width = `${totalPx}px`;
+
+  // Ruler
+  const step = STATE.pxPerSec >= 40 ? 2 : STATE.pxPerSec >= 20 ? 5 : 10;
+  let rHtml = "";
+  for (let s = 0; s <= totalDur; s += step) {
+    rHtml += `<div class="ruler-tick" style="left:${(s * STATE.pxPerSec).toFixed(1)}px">${s}s</div>`;
+  }
+  document.getElementById("tl-ruler").innerHTML = rHtml;
+
+  // Scenes Track
+  const w = frameWin();
+  const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
+  document.getElementById("tl-scenes").innerHTML = scenes.map(sc => {
+    const end = Math.min(totalDur, sc.end);
+    const left = sc.start * STATE.pxPerSec;
+    const width = Math.max(16, (end - sc.start) * STATE.pxPerSec - 2);
+    return `<div class="tl-scene-block" data-scene-id="${sc.id}" style="left:${left.toFixed(1)}px;width:${width.toFixed(1)}px;background:${sc.color};" title="${sc.id} ${sc.phase} (${fmtTime(sc.start)})">${sc.id} ${width > 82 ? sc.phase : ""}</div>`;
+  }).join("");
+
+  document.querySelectorAll(".tl-scene-block").forEach(b => {
+    b.onclick = () => {
+      const sc = scenes.find(x => x.id === b.dataset.sceneId);
+      if (sc) {
+        const offset = Math.min(0.6, (sc.end - sc.start) * 0.3);
+        seekSeconds(sc.start + offset);
+      }
+    };
+  });
+
+  // Dialogue Voice Track
+  const turns = STATE.data?.words?.turns || [];
+  document.getElementById("tl-voice").innerHTML = turns.map(tr => {
+    const left = tr.start * STATE.pxPerSec;
+    const width = Math.max(10, (tr.end - tr.start) * STATE.pxPerSec - 1);
+    return `<div class="tl-voice-block ${tr.speaker}" data-turn-s="${tr.start}" style="left:${left.toFixed(1)}px;width:${width.toFixed(1)}px;" title="Char ${tr.speaker === "one" ? "1" : "2"}: ${tr.text.replace(/"/g, "&quot;")}">${tr.speaker === "one" ? "C1" : "C2"} ${width > 70 ? tr.text.slice(0, 20) : ""}</div>`;
+  }).join("");
+
+  document.querySelectorAll(".tl-voice-block").forEach(b => {
+    b.onclick = () => seekSeconds(Number(b.dataset.turnS) + 0.05);
+  });
+
+  renderTimelineSfx();
+  document.getElementById("playhead").style.left = `${((STATE.curFrame / STATE.fps) * STATE.pxPerSec).toFixed(1)}px`;
+}
+
+function renderTimelineSfx() {
+  const lane = document.getElementById("tl-sfx");
+  lane.innerHTML = (STATE.cues || []).map((c, idx) => {
+    const left = Number(c.timeline_start_seconds || 0) * STATE.pxPerSec;
+    const dur = Number(c.duration_seconds || 0.65);
+    const width = Math.max(46, dur * STATE.pxPerSec);
+    const shortName = c.id.split("-").slice(0, 2).join("-");
+    const sel = STATE.selectedCueIdx === idx ? "selected" : "";
+    return `
+      <div class="tl-sfx-block ${sel}" data-cue-idx="${idx}" style="left:${left.toFixed(1)}px;width:${width.toFixed(1)}px;" title="${c.id} @ ${c.timeline_start_seconds}s (${dur}s)">
+        <span>${shortName}</span>
+        <div class="tl-sfx-trim" data-cue-trim="${idx}" title="Drag to trim duration"></div>
+      </div>
+    `;
+  }).join("");
+}
+
+// Timeline Ruler Scrubbing & SFX Drag/Trim
+(() => {
+  const tracks = document.getElementById("tl-tracks");
+  const ruler = document.getElementById("tl-ruler");
+  const sfxLane = document.getElementById("tl-sfx");
+  let drag = null;
+
+  const snapTime = (t) => {
+    if (!STATE.snap) return t;
+    const w = frameWin();
+    const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
+    for (const sc of scenes) {
+      if (Math.abs(t - sc.start) < 0.20) return Number(sc.start.toFixed(2));
+    }
+    return t;
+  };
+
+  ruler.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    ruler.setPointerCapture(ev.pointerId);
+    drag = { type: "scrub", pid: ev.pointerId };
+    const r = tracks.getBoundingClientRect();
+    seekSeconds((ev.clientX - r.left) / STATE.pxPerSec);
+  });
+  ruler.addEventListener("pointermove", (ev) => {
+    if (!drag || drag.type !== "scrub" || ev.pointerId !== drag.pid) return;
+    const r = tracks.getBoundingClientRect();
+    seekSeconds((ev.clientX - r.left) / STATE.pxPerSec);
+  });
+
+  sfxLane.addEventListener("pointerdown", (ev) => {
+    const trimGrip = ev.target.closest("[data-cue-trim]");
+    const block = ev.target.closest("[data-cue-idx]");
+    if (!block) {
+      const r = tracks.getBoundingClientRect();
+      seekSeconds((ev.clientX - r.left) / STATE.pxPerSec);
+      return;
+    }
+    ev.preventDefault();
+    const idx = Number(block.dataset.cueIdx);
+    STATE.selectedCueIdx = idx;
+    STATE.selectedEl = null;
+    updateSelectionBox();
+    renderTimelineSfx();
+    switchTab("inspector");
+    renderInspector();
+
+    sfxLane.setPointerCapture(ev.pointerId);
+    const c = STATE.cues[idx];
+    if (trimGrip) {
+      drag = { type: "trim", pid: ev.pointerId, idx, startX: ev.clientX, origDur: Number(c.duration_seconds || 0.65) };
+    } else {
+      drag = { type: "move_cue", pid: ev.pointerId, idx, startX: ev.clientX, origStart: Number(c.timeline_start_seconds || 0) };
+    }
+  });
+
+  sfxLane.addEventListener("pointermove", (ev) => {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    const c = STATE.cues[drag.idx];
+    const dt = (ev.clientX - drag.startX) / STATE.pxPerSec;
+    const totalDur = STATE.totalFrames / STATE.fps;
+    if (drag.type === "move_cue") {
+      const rawT = Math.max(0, Math.min(totalDur - 0.1, drag.origStart + dt));
+      c.timeline_start_seconds = Number(snapTime(rawT).toFixed(2));
+      markAudioDirty();
+      renderTimelineSfx();
+      const tsInp = document.getElementById("cue-ts");
+      if (tsInp) tsInp.value = c.timeline_start_seconds;
+    } else if (drag.type === "trim") {
+      c.duration_seconds = Number(Math.max(0.15, Math.min(4.0, drag.origDur + dt)).toFixed(2));
+      markAudioDirty();
+      renderTimelineSfx();
+      const durInp = document.getElementById("cue-dur");
+      if (durInp) durInp.value = c.duration_seconds;
+    }
+  });
+
+  const endTlDrag = (ev) => { if (drag && ev.pointerId === drag.pid) drag = null; };
+  window.addEventListener("pointerup", endTlDrag);
+})();
+
+document.getElementById("btn-snap").onclick = (e) => {
+  STATE.snap = !STATE.snap;
+  e.target.textContent = `Snap: ${STATE.snap ? "On" : "Off"}`;
+  e.target.classList.toggle("active-toggle", STATE.snap);
+};
+document.getElementById("tl-zoom").onchange = (e) => {
+  STATE.zoomMode = e.target.value;
+  updateTimelineLayout();
+};
+
+async function saveOverrides(silent = false) {
+  await api(`/api/overrides?project=${STATE.project}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(STATE.overrides),
+  });
+  STATE.dirtyOverrides = false;
+  document.getElementById("btn-save").classList.remove("primary");
+  if (!silent) notify("Saved edits to overrides.json", "ok");
+}
+document.getElementById("btn-save").onclick = () => saveOverrides(false).catch(e => notify(e.message, "err"));
+
+async function pollExport() {
+  try {
+    const st = await api(`/api/export/status?project=${STATE.project}`);
+    const wrap = document.getElementById("export-progress-wrap");
+    const fill = document.getElementById("export-progress-fill");
+    const txt = document.getElementById("export-progress-text");
+    const dl = document.getElementById("btn-download");
+
+    if (st.running || st.state === "starting" || st.state === "rendering" || st.state === "muxing") {
+      wrap.style.display = "flex";
+      fill.style.width = `${st.progress || 10}%`;
+      txt.textContent = `${st.progress || 10}%`;
+      document.getElementById("btn-export").disabled = true;
+      setTimeout(pollExport, 1200);
+      return;
+    }
+
+    document.getElementById("btn-export").disabled = false;
+    if (st.state === "done") {
+      wrap.style.display = "flex";
+      fill.style.width = "100%";
+      txt.textContent = st.elapsed_seconds ? `${st.elapsed_seconds}s` : "Done";
+      if (st.qa) {
+        document.getElementById("qa-summary").textContent = `${st.qa.video} · ${st.qa.duration_s}s · ${st.qa.lufs} LUFS`;
+      }
+      notify(st.message || "Export complete!", "ok");
+    } else if (st.state === "error") {
+      wrap.style.display = "none";
+      notify(st.message || "Export failed", "err");
+    }
+    if (st.export_file && st.export_file.exists) {
+      dl.style.display = "inline-flex";
+      dl.href = `/api/download?project=${STATE.project}&v=${Math.round(st.export_file.mtime)}`;
+      dl.textContent = `Download (${st.export_file.size_mb} MB)`;
+    }
+  } catch (e) {
+    document.getElementById("btn-export").disabled = false;
+  }
+}
+
+document.getElementById("btn-export").onclick = async () => {
+  try {
+    await saveOverrides(true);
+    if (STATE.dirtyAudio) await applyAudioMix();
+    await api(`/api/export?project=${STATE.project}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workers: 3 }),
+    });
+    notify("Parallel export started (3 workers)...", "ok");
+    pollExport();
+  } catch (e) {
+    notify(e.message, "err");
+  }
+};
+
+// Playback
+const audioEl = document.getElementById("audio-player");
+function seekSeconds(sec) {
+  const clamped = Math.max(0, Math.min((STATE.totalFrames - 1) / STATE.fps, sec));
+  STATE.curFrame = Math.round(clamped * STATE.fps);
+  audioEl.currentTime = clamped;
+  syncStageFrame(true);
+}
+
+function togglePlay() {
+  STATE.playing = !STATE.playing;
+  document.getElementById("btn-play").textContent = STATE.playing ? "Pause" : "Play";
+  if (STATE.playing) {
+    audioEl.currentTime = STATE.curFrame / STATE.fps;
+    audioEl.play();
+    const tick = async () => {
+      if (!STATE.playing) return;
+      STATE.curFrame = Math.min(STATE.totalFrames - 1, Math.round(audioEl.currentTime * STATE.fps));
+      await syncStageFrame(true);
+      if (audioEl.ended || STATE.curFrame >= STATE.totalFrames - 1) {
+        STATE.playing = false;
+        document.getElementById("btn-play").textContent = "Play";
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  } else {
+    audioEl.pause();
+  }
+}
+
+document.getElementById("btn-play").onclick = togglePlay;
+document.getElementById("btn-prev-f").onclick = () => { if (STATE.playing) togglePlay(); STATE.curFrame = Math.max(0, STATE.curFrame - 1); audioEl.currentTime = STATE.curFrame / STATE.fps; syncStageFrame(true); };
+document.getElementById("btn-next-f").onclick = () => { if (STATE.playing) togglePlay(); STATE.curFrame = Math.min(STATE.totalFrames - 1, STATE.curFrame + 1); audioEl.currentTime = STATE.curFrame / STATE.fps; syncStageFrame(true); };
+
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+  if (STATE.selectedEl && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+    e.preventDefault();
+    const step = e.shiftKey ? 12 : 4;
+    const tr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
+    const dx = (tr.dx || 0) + (e.code === "ArrowRight" ? step : e.code === "ArrowLeft" ? -step : 0);
+    const dy = (tr.dy || 0) + (e.code === "ArrowDown" ? step : e.code === "ArrowUp" ? -step : 0);
+    setTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId, { dx, dy });
+    syncStageFrame(false);
+  }
+});
+
+async function mountStageIframe(stageFile, frameToRestore = 0) {
+  const iframe = document.getElementById("stage-frame");
+  await new Promise(resolve => {
+    iframe.onload = resolve;
+    iframe.src = `/${encodeURIComponent(stageFile)}?project=${encodeURIComponent(STATE.project)}&workspace=1&v=${Date.now()}`;
+  });
+  const meta = await frameWin().__initStage();
+  STATE.sceneBaseRects = await frameWin().__collectAllSceneBaseRects();
+  STATE.totalFrames = meta.totalFrames;
+  STATE.curFrame = Math.max(0, Math.min(meta.totalFrames - 1, frameToRestore));
+  fitStage();
+  await syncStageFrame(true);
+  renderInspector();
+}
+
+async function switchStageTemplate(stageFile) {
+  if (!STATE.project || !stageFile) return;
+  const keepFrame = STATE.curFrame || 0;
+  try {
+    await api(`/api/stage_template?project=${encodeURIComponent(STATE.project)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project: STATE.project, stage_template: stageFile }),
+    });
+    STATE.stageFile = stageFile;
+    if (STATE.data && STATE.data.project) STATE.data.project.stage_template = stageFile;
+    await mountStageIframe(stageFile, keepFrame);
+    notify(`Theme switched to ${stageFile}`, "ok");
+  } catch (e) {
+    notify(e.message, "err");
+  }
+}
+
+async function loadProject(name) {
+  if (!name) return;
+  STATE.project = name;
+  STATE.selectedEl = null;
+  STATE.selectedCueIdx = null;
+  STATE.lastSceneId = null;
+  const data = await api(`/api/project?name=${encodeURIComponent(name)}`);
+  STATE.data = data;
+  STATE.overrides = { texts: {}, transforms: {}, captions: {}, poses: {}, ...(data.overrides || {}) };
+  STATE.cues = (data.cue_sheet && data.cue_sheet.cues) || [];
+  STATE.fps = data.project.fps || 30;
+  STATE.stageFile = (data.project && data.project.stage_template) || "stage.html";
+  const stSel = document.getElementById("stage-select");
+  if (stSel && Array.from(stSel.options).some(o => o.value === STATE.stageFile)) {
+    stSel.value = STATE.stageFile;
+  }
+  audioEl.src = `/projects/${name}/audio/audio_final.wav?v=${Date.now()}`;
+
+  await mountStageIframe(STATE.stageFile, 0);
+
+  const dl = document.getElementById("btn-download");
+  if (data.export_file && data.export_file.exists) {
+    dl.style.display = "inline-flex";
+    dl.href = `/api/download?project=${name}&v=${Math.round(data.export_file.mtime)}`;
+    dl.textContent = `Download (${data.export_file.size_mb} MB)`;
+  } else {
+    dl.style.display = "none";
+  }
+  if (data.export_status?.qa) {
+    const q = data.export_status.qa;
+    document.getElementById("qa-summary").textContent = `${q.video} · ${q.duration_s}s · ${q.lufs} LUFS`;
+  }
+}
+
+(async function boot() {
+  try {
+    const [pRes, sRes, sfxRes] = await Promise.all([api("/api/projects"), api("/api/stages"), api("/api/sfx/catalog")]);
+    STATE.catalog = sfxRes.sounds || [];
+    STATE.ownershipNotice = sfxRes.ownership_notice || "";
+    const stSel = document.getElementById("stage-select");
+    const stages = sRes.stages || [];
+    stSel.innerHTML = stages.length
+      ? stages.map(s => `<option value="${s.file}">${s.label} (${s.file})</option>`).join("")
+      : `<option value="">No stage*.html generated yet</option>`;
+    stSel.onchange = () => switchStageTemplate(stSel.value);
+    const sel = document.getElementById("project-select");
+    sel.innerHTML = pRes.projects.length
+      ? pRes.projects.map(p => `<option value="${p.name}">${p.title}</option>`).join("")
+      : `<option value="">No projects yet</option>`;
+    sel.onchange = () => loadProject(sel.value);
+    if (pRes.projects.length && stages.length) {
+      await loadProject(pRes.projects[0].name);
+    } else if (!pRes.projects.length || !stages.length) {
+      notify("Workspace ready — run Gate 0 Initiation with assets in Inspiration/, characters/, Character sheet/, and resources/.", "ok");
+    }
+  } catch (e) {
+    notify(e.message, "err");
+  }
+})();
+</script>
+</body>
+</html>

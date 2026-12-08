@@ -1,0 +1,41 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# User assets, inspiration references & character packs (empty dirs tracked via .gitkeep)
+/Character sheet/*
+!/Character sheet/.gitkeep
+/characters/*
+!/characters/.gitkeep
+/My characters/
+/Inspiration/*
+!/Inspiration/.gitkeep
+/resources/*
+!/resources/.gitkeep
+
+# Private stage templates, layout guides & visual textures (authored per user from Inspiration/)
+/stage*.html
+/director_skill.md.md
+/assets/
+
+# User project topics, video layout designs (scenes.js), scripts, caches & outputs
+/projects/*
+!/projects/.gitkeep
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Built-in fun-sfx media exceptions (track bundled catalog & original SFX recordings)
+!/fun-sfx/assets/**
+!/fun-sfx/**/*.mp3
+!/fun-sfx/**/*.mp4
+!/fun-sfx/**/*.wav
+
+# Tooling & OS caches
+__pycache__/
+*.pyc
+scratch/
+.DS_Store
+Thumbs.db
