@@ -1,0 +1,7 @@
+#!/bin/sh
+# Automatically upgrade any local gitignored stage*.html after git pull / merge
+if command -v python >/dev/null 2>&1; then
+  python sync_stage_rules.py --quiet || true
+elif command -v python3 >/dev/null 2>&1; then
+  python3 sync_stage_rules.py --quiet || true
+fi

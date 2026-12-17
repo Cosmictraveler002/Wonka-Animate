@@ -9,11 +9,13 @@ Rather than locking you into one visual aesthetic, Wonka-Animate separates the *
 ## Key Capabilities
 
 - **Inspiration-First Stage Authoring:** Drop a reference reel into `Inspiration/` and follow the Gate 0 workflow in [`agent.md`](agent.md). Agents analyze pacing, palette, typography, backgrounds, and framing directly from your reference footage instead of reusing a generic template.
+- **Global Safe-Zone & Scaling Rules (`STAGE_LAYOUT_RULES.md`):** Shared layout guardrails ([`stage_rules.css`](stage_rules.css) + [`sync_stage_rules.py`](sync_stage_rules.py)) guarantee mobile 9:16 left/right margins (`left >= 84px`, `>= 148px` Instagram action-rail clearance), uncropped character feet, non-jumping captions, and automatic upgrading of local `stage*.html` files after pulling updates from GitHub.
 - **Word-Level Audio & Auto Timing Sync:** Synthesizes dialogue turns with ElevenLabs timestamps ([`generate_audio.py`](generate_audio.py)), trims leading/trailing silence, time-stretches audio, chunks uppercase captions (`1–3` words), and resolves word-anchored scene/SFX cues via [`sync_timings.py`](sync_timings.py).
-- **Automated Clip Extraction & Pre-Flight QA:** Crops and speed-ramps source screen recordings (`-an` audio-stripped) via [`prepare_clips.py`](prepare_clips.py), validates Zero-SVG compliance, syntax, scene cadence, clip aspect ratios, and frame diff determinism via [`validate_project.py`](validate_project.py).
+- **Automated Clip Extraction & Pre-Flight QA:** Crops and speed-ramps source screen recordings (`-an` audio-stripped) via [`prepare_clips.py`](prepare_clips.py), validates Zero-SVG compliance, syntax, scene cadence, clip aspect ratios, live 1080×1920 safe-zone bounds, and frame diff determinism via [`validate_project.py`](validate_project.py).
 - **Director Studio (`/creator_workspace`):** Live visual NLE served by [`server.py`](server.py):
-  - Multi-track timeline (`Time`, `Scenes`, `Voice`, draggable/trimmable `SFX Cues`)
+  - Multi-track timeline (`Time`, `Scenes`, `Char Clips`, `Voice`, draggable/trimmable `SFX Cues`)
   - Canvas click, drag, and 4-corner resize with `PREV`/`NEXT` ghost outlines, magnetic snap guides, `Shift+Drag` axis locking, and `Match` / `Apply All Slides`
+  - **Characters Tab & Timeline Drop-In:** Browse PNG cutouts from `characters/`, `My characters/`, or `projects/<slug>/characters/`, drop at the playhead, and drag timeline handles or Inspector fields (`Start`, `End`, `Stay`) to control duration
   - **Crop Subject (%)** per element (`Top / Bottom / Left / Right %` + `Full`, `Waist-Up`, `Chest-Up`, `Tight Sides` presets via CSS `clip-path`)
   - **Drop Out / + Drop Char** visibility toggles, pose switcher, and left/right anchor controls
   - In-place scene copy & active caption editing
@@ -30,6 +32,9 @@ This repository ships only the core engine, documentation, and built-in `fun-sfx
 ```text
 Wonka-Animate/
 ├── agent.md                           # Gate 0/1 workflow, schemas, & Initiation stage.html contract
+├── STAGE_LAYOUT_RULES.md              # Global 9:16 margins, padding & scaling specification
+├── stage_rules.css                    # Tracked universal layout CSS imported by all stage*.html
+├── sync_stage_rules.py                # Syncs/upgrades local stage*.html to global layout rules & checks PRs
 ├── script_research_writing_skill.md   # Research brief & 6-beat short-form script blueprint
 ├── creator_workspace.html             # Director Studio web NLE UI
 ├── server.py                          # Local HTTP & REST API server for Director Studio
@@ -75,7 +80,10 @@ Wonka-Animate/
 git clone https://github.com/Cosmictraveler002/Wonka-Animate.git
 cd Wonka-Animate
 pip install -r requirements.txt
+git config core.hooksPath .githooks
 ```
+
+Enabling `core.hooksPath .githooks` makes `git pull` automatically run `python sync_stage_rules.py` so any existing local `stage*.html` updates immediately when pulling rule changes from GitHub (it also runs automatically when you start `server.py`, or manually via `python sync_stage_rules.py`).
 
 Copy `.env.example` to `.env` (never commit `.env`):
 

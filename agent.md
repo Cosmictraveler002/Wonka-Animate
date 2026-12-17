@@ -27,6 +27,13 @@ Agents building a video **MUST** keep root engine Python scripts and `creator_wo
 6. **Audio & Secret Safety:**
    * Copy `.env.example` to `.env` locally. Never read `.env` into chat, commit `.env`, or hardcode API keys or ElevenLabs voice IDs in source files (`server.py` blocks `.env*` and `.git` with `403`).
    * Keep background music at `0%` unless the user specifies otherwise. Optional SFX cues belong cleanly in `projects/<slug>/sfx/cue_sheet.json` preserving attribution notice.
+7. **Global 9:16 Safe Zones, Margins, Padding & Scaling (Mandatory Across All Machines):**
+   * Every `stage*.html` MUST obey [STAGE_LAYOUT_RULES.md](STAGE_LAYOUT_RULES.md) and link `/stage_rules.css` right before `</head>`:
+     * Left margin `left >= 84px` (`>= 80px` minimum), right action-rail clearance `width <= 848px` (`>= 148px` clear from `1080px` edge for HUD, stage cards, phones, CTAs).
+     * Vertical zones: `#hud` `top: 204px–210px`; `#stage` `top: 308px–340px`, bottom `<= 1380px`; `#caption-zone` `top >= 1418px`, `left >= 80px`, `width <= 920px` (`>= 360px` bottom clearance).
+     * Characters: `#char-left` `left >= 34px` (`44px`), `#char-right` `right >= 140px`, `.char-layer { overflow: visible; }` (no forced shoe cropping in base CSS; adjust framing via Creator Studio **Crop Subject (%)**).
+     * Captions: inactive `.cap-word` spans reserve matching `border: 2.5px solid transparent` so active highlights add 0px bounce, with dynamic font scaling inside single-row `#caption-box`.
+   * After pulling updates from GitHub on any machine, run `python sync_stage_rules.py` (or enable `.githooks/post-merge` via `git config core.hooksPath .githooks`) so existing local `stage*.html` files upgrade automatically.
 
 ---
 
@@ -56,6 +63,9 @@ Whenever a user initiates a new project, **immediately inspect the asset folders
 | File | Responsibility |
 | :--- | :--- |
 | [agent.md](agent.md) | Initiation protocol, asset intake rules, schema contracts, and Initiation `stage.html` code snippet. |
+| [STAGE_LAYOUT_RULES.md](STAGE_LAYOUT_RULES.md) | Global 9:16 safe-zone, margin, padding, character crop, and element-scaling specification for all `stage*.html`. |
+| [stage_rules.css](stage_rules.css) | Tracked universal layout CSS imported by every `stage*.html` right before `</head>`. |
+| [sync_stage_rules.py](sync_stage_rules.py) | Upgrades existing local `stage*.html` files to universal rules & runs CI/DOM verification (`--verify-dom`). |
 | [script_research_writing_skill.md](script_research_writing_skill.md) | Topic research rules and 6-beat `150–240`-word short-form script blueprint. |
 | [fun-sfx/SKILL.md](fun-sfx/SKILL.md) | Built-in bundled SFX skill & 71-recording catalog ([fun-sfx/scripts/sfx.py](fun-sfx/scripts/sfx.py), [fun-sfx/ASSET_LICENSE.md](fun-sfx/ASSET_LICENSE.md)). Read `SKILL.md` before searching/placing SFX cues. |
 | [requirements.txt](requirements.txt) | Python packages (`elevenlabs`, `python-dotenv`, `playwright`, `numpy`, `pillow`). |
@@ -175,23 +185,25 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
   #canvas { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
   #bg-montage-wrap { position: absolute; inset: 0; display: none; z-index: 1; }
   #bg-montage-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #hud { position: absolute; top: 96px; left: 48px; right: 48px; z-index: 20; }
-  #stage { position: absolute; top: 200px; left: 48px; right: 48px; bottom: 380px; z-index: 10; }
+  #hud { position: absolute; top: 210px; left: 84px; width: 848px; min-height: 88px; padding: 0 20px; z-index: 20; }
+  #stage { position: absolute; top: 324px; left: 84px; width: 848px; height: 1044px; z-index: 10; }
   .char-layer {
-    position: absolute; bottom: 300px; height: var(--char-h);
-    z-index: 24; pointer-events: none; display: none; transform-origin: center bottom;
+    position: absolute; top: calc(1364px - var(--char-h)); height: var(--char-h);
+    overflow: visible; z-index: 24; pointer-events: none; display: none; transform-origin: center bottom;
   }
-  #char-left { left: 24px; }
-  #char-right { right: 24px; }
+  #char-left { left: 44px; }
+  #char-right { right: 140px; }
   .char-layer img { height: var(--char-h); width: auto; display: block; }
   #caption-zone {
-    position: absolute; left: 48px; right: 48px; bottom: 180px; z-index: 30;
-    display: flex; justify-content: center;
+    position: absolute; top: 1418px; left: 80px; width: 920px; height: 128px; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
   }
-  #caption-box { text-align: center; }
-  .cap-word { display: inline-block; margin: 0 6px; }
-  /* AGENT: Add CSS typography, colors, backgrounds, cards & caption styles derived from Inspiration/ here. Zero SVG! */
+  #caption-box { text-align: center; padding: 14px 24px; max-width: 900px; white-space: nowrap; }
+  .cap-word { display: inline-block; padding: 4px 8px; margin: 0 4px; border: 2.5px solid transparent; }
+  .cap-word.active { padding: 4px 12px; border: 2.5px solid currentColor; }
+  /* AGENT: Add CSS typography, colors, backgrounds, cards & caption styles derived from Inspiration/ here while keeping universal safe zones intact. Zero SVG! */
 </style>
+<link rel="stylesheet" href="/stage_rules.css" />
 </head>
 <body>
 <div id="canvas">
@@ -209,7 +221,7 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
   if (params.get("workspace") === "1") document.body.classList.add("workspace-mode");
 
   let PROJECT_CFG = null, WORDS_DATA = null, CLIPS_MANIFEST = null;
-  let OVERRIDES = { texts: {}, transforms: {}, captions: {}, poses: {} };
+  let OVERRIDES = { texts: {}, transforms: {}, captions: {}, poses: {}, charClips: [] };
   let OVERRIDES_VER = 0, lastStageKey = "", lastCapKey = "";
 
   const pad4 = n => String(n).padStart(4, "0");
@@ -222,9 +234,9 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
     return OVERRIDES?.transforms?.[sceneId]?.[editId] || OVERRIDES?.transforms?.__global?.[editId] || null;
   }
 
-  function applyElementOverride(el, sceneId, editId, baseTransform = "") {
+  function applyElementOverride(el, sceneId, editId, baseTransform = "", directOv = null) {
     if (!el) return;
-    const ov = getTransformOverride(sceneId, editId);
+    const ov = directOv || getTransformOverride(sceneId, editId);
     if (!ov) {
       el.style.transform = baseTransform || "";
       el.style.clipPath = "";
@@ -262,12 +274,20 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
 
   function getCharState(scene, t) {
     if (!scene) return null;
+    const clips = Array.isArray(OVERRIDES?.charClips) ? OVERRIDES.charClips : [];
+    for (let i = clips.length - 1; i >= 0; i--) {
+      const c = clips[i];
+      if (c && Number.isFinite(Number(c.start)) && Number.isFinite(Number(c.end)) && (t + 0.006) >= Number(c.start) && t < Number(c.end)) {
+        return { side: c.side || "left", src: c.src || "", pose: c.pose || c.src || "", slideAt: Number(c.start) - 1, clipId: c.id || "", clipOv: c };
+      }
+    }
     let ch = (scene.charAfter && t >= scene.charAfter.slideAt) ? scene.charAfter : scene.char;
     const pOv = OVERRIDES?.poses?.[scene.id];
     if (pOv) {
       if (pOv.pose === "none") return null;
-      ch = ch ? { ...ch, pose: pOv.pose || ch.pose, side: pOv.side || ch.side }
-              : (pOv.pose ? { side: pOv.side || "left", pose: pOv.pose, slideAt: scene.start } : ch);
+      const isDirect = pOv.pose && String(pOv.pose).startsWith("/");
+      ch = ch ? { ...ch, pose: pOv.pose || ch.pose, src: isDirect ? pOv.pose : ch.src, side: pOv.side || ch.side }
+              : (pOv.pose ? { side: pOv.side || "left", pose: pOv.pose, src: isDirect ? pOv.pose : "", slideAt: scene.start - 1 } : ch);
     }
     return ch || null;
   }
@@ -291,7 +311,7 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
     const bgIdx = scene.bgMontage ? clipIdxFor("bg_montage", t - scene.start, true) : 0;
     const clipSig = (dyn.clips || []).map(([id, cname, lt]) => `${id}:${clipIdxFor(cname, lt, false)}`).join(",");
     const ch = getCharState(scene, t);
-    const chSig = ch ? `${ch.side}:${ch.pose}:${(t >= ch.slideAt && t <= ch.slideAt + 0.24) ? frameIdx : "landed"}` : "none";
+    const chSig = ch ? `${ch.clipId || ""}:${ch.side}:${ch.src || ch.pose}:${(t >= ch.slideAt && t <= ch.slideAt + 0.24) ? frameIdx : "landed"}` : "none";
     return `${OVERRIDES_VER}|${dyn.discreteKey}|${dyn.animKey}|c${cap.chunkIdx}:${cap.wordIdx}|bg:${bgIdx}|${clipSig}|ch:${chSig}`;
   }
 
@@ -326,24 +346,27 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
         zone.style.visibility = "visible";
         const ovText = OVERRIDES?.captions?.[String(cap.chunk.index)];
         const words = ovText ? ovText.trim().split(/\s+/).map(w => ({ clean: w.toUpperCase() })) : cap.chunk.words;
+        const totalChars = words.map(w => w.clean).join(" ").length;
+        const fontSize = totalChars > 22 ? 36 : totalChars > 17 ? 41 : 46;
         const activeW = Math.min(cap.wordIdx, words.length - 1);
-        box.innerHTML = words.map((w, i) => `<span class="cap-word ${i === activeW ? "active" : i < activeW ? "spoken" : "upcoming"}">${esc(w.clean)}</span>`).join("");
+        box.innerHTML = words.map((w, i) => `<span class="cap-word ${i === activeW ? "active" : i < activeW ? "spoken" : "upcoming"}" style="font-size:${fontSize}px">${esc(w.clean)}</span>`).join("");
       }
     }
     applyElementOverride(zone, scene.id, "caption");
 
+    const pendingDecodes = [];
     const bgWrap = document.getElementById("bg-montage-wrap");
     if (scene.bgMontage) {
       bgWrap.style.display = "block";
       const idx = clipIdxFor("bg_montage", t - scene.start, true);
-      if (idx) await setImgSrcSafe(document.getElementById("bg-montage-img"), `/projects/${PROJECT_NAME}/clips/bg_montage/f_${pad4(idx)}.jpg`);
+      if (idx) pendingDecodes.push(setImgSrcSafe(document.getElementById("bg-montage-img"), `/projects/${PROJECT_NAME}/clips/bg_montage/f_${pad4(idx)}.jpg`));
     } else {
       bgWrap.style.display = "none";
     }
 
     for (const [elId, cname, localT] of (dyn.clips || [])) {
       const idx = clipIdxFor(cname, localT, false);
-      if (idx) await setImgSrcSafe(document.getElementById(elId), `/projects/${PROJECT_NAME}/clips/${cname}/f_${pad4(idx)}.jpg`);
+      if (idx) pendingDecodes.push(setImgSrcSafe(document.getElementById(elId), `/projects/${PROJECT_NAME}/clips/${cname}/f_${pad4(idx)}.jpg`));
     }
 
     const ch = getCharState(scene, t);
@@ -353,18 +376,23 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
       const isLeft = ch.side !== "right";
       const wrap = isLeft ? cL : cR;
       wrap.style.display = "block";
-      const p = clamp01((t - ch.slideAt) / 0.22);
+      wrap.dataset.charClipId = ch.clipId || "";
+      const p = ch.clipOv ? 1 : clamp01((t - ch.slideAt) / 0.22);
       const tx = (isLeft ? -440 : 440) * (1 - (1 - Math.pow(1 - p, 3)));
-      applyElementOverride(wrap, scene.id, "char", `translateX(${tx.toFixed(1)}px)`);
-      await setImgSrcSafe(document.getElementById(isLeft ? "char-left-img" : "char-right-img"), PROJECT_CFG?.poses?.[ch.pose]);
+      applyElementOverride(wrap, scene.id, "char", `translateX(${tx.toFixed(1)}px)`, ch.clipOv || null);
+      const src = ch.src || (ch.pose && String(ch.pose).startsWith("/") ? ch.pose : PROJECT_CFG?.poses?.[ch.pose]);
+      pendingDecodes.push(setImgSrcSafe(document.getElementById(isLeft ? "char-left-img" : "char-right-img"), src));
+    } else {
+      cL.dataset.charClipId = ""; cR.dataset.charClipId = "";
     }
+    if (pendingDecodes.length) await Promise.all(pendingDecodes);
   }
 
   const loadScript = src => new Promise((res, rej) => {
     const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
   });
 
-  window.__setOverrides = async ov => { OVERRIDES = ov || { texts: {}, transforms: {}, captions: {}, poses: {} }; OVERRIDES_VER++; lastStageKey = ""; lastCapKey = ""; };
+  window.__setOverrides = async ov => { OVERRIDES = ov || { texts: {}, transforms: {}, captions: {}, poses: {}, charClips: [] }; OVERRIDES_VER++; lastStageKey = ""; lastCapKey = ""; };
   window.__reloadProjectData = async () => {
     const b = Date.now();
     const [cfg, words, man, ov] = await Promise.all([
@@ -392,7 +420,8 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
   window.__getSceneInfo = () => ({ scenes: window.PROJECT_SCENES, words: WORDS_DATA, overrides: OVERRIDES });
   window.__collectAllSceneBaseRects = async () => {
     const fps = PROJECT_CFG?.fps || 30, saved = JSON.parse(JSON.stringify(OVERRIDES));
-    OVERRIDES = { texts: saved.texts || {}, transforms: {}, captions: saved.captions || {}, poses: saved.poses || {} };
+    const bareClips = (saved.charClips || []).map(c => ({ ...c, dx: 0, dy: 0, scale: 1, rotate: 0, cropT: 0, cropR: 0, cropB: 0, cropL: 0 }));
+    OVERRIDES = { texts: saved.texts || {}, transforms: {}, captions: saved.captions || {}, poses: saved.poses || {}, charClips: bareClips };
     OVERRIDES_VER++; lastStageKey = ""; lastCapKey = "";
     const out = {};
     for (const sc of (window.PROJECT_SCENES || [])) {

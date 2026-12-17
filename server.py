@@ -13,6 +13,7 @@ from pathlib import Path
 import prepare_clips
 import qa_check
 import render_video
+import sync_stage_rules
 import sync_timings
 
 ROOT = Path(__file__).resolve().parent
@@ -55,6 +56,7 @@ def safe_project_dir(name: str) -> Path:
 
 
 def list_stage_templates() -> list[dict]:
+    sync_stage_rules.sync_all_stages(ROOT, quiet=True)
     files = sorted(ROOT.glob("stage*.html"), key=lambda p: (0 if p.name == "stage.html" else 1, p.name))
     out = []
     for p in files:
@@ -63,6 +65,42 @@ def list_stage_templates() -> list[dict]:
         title = m.group(1).strip() if m else p.stem
         out.append({"file": p.name, "label": title})
     return out
+
+
+def list_character_assets(project_name: str = "") -> list[dict]:
+    """Discover transparent character PNG/image assets from characters/, My characters/, and optional project/characters/."""
+    exts = {".png", ".webp", ".jpg", ".jpeg"}
+    scan_dirs: list[tuple[str, Path]] = [
+        ("characters", ROOT / "characters"),
+        ("My characters", ROOT / "My characters"),
+    ]
+    if project_name:
+        clean = Path(project_name).name
+        proj_chars = ROOT / "projects" / clean / "characters"
+        if proj_chars.is_dir():
+            scan_dirs.append((f"projects/{clean}/characters", proj_chars))
+
+    seen_urls: set[str] = set()
+    items: list[dict] = []
+    for folder_label, dpath in scan_dirs:
+        if not dpath.is_dir():
+            continue
+        for fpath in sorted(dpath.rglob("*")):
+            if not fpath.is_file() or fpath.suffix.lower() not in exts:
+                continue
+            rel = fpath.relative_to(ROOT).as_posix()
+            url = "/" + urllib.parse.quote(rel, safe="/")
+            if url in seen_urls:
+                continue
+            seen_urls.add(url)
+            items.append({
+                "id": rel,
+                "name": fpath.stem,
+                "folder": folder_label,
+                "url": url,
+                "size_kb": max(1, round(fpath.stat().st_size / 1024)),
+            })
+    return items
 
 
 def run_git(args: list[str]) -> tuple[int, str, str]:
@@ -103,6 +141,13 @@ class WorkspaceHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def end_headers(self):
+        # Prevent stale cached stage HTML/JS/CSS when creator studio assets are updated locally
+        req_path = urllib.parse.urlparse(getattr(self, "path", "")).path.lower()
+        if req_path.endswith((".html", ".js", ".css")):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def handle(self):
         try:
             super().handle()
@@ -134,6 +179,16 @@ class WorkspaceHandler(http.server.SimpleHTTPRequestHandler):
             return
 
         if path == "/favicon.ico":
+            fav = ROOT / "brand" / "favicon.ico"
+            if fav.exists():
+                raw = fav.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/x-icon")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             self.send_response(204)
             self.end_headers()
             return
@@ -141,6 +196,13 @@ class WorkspaceHandler(http.server.SimpleHTTPRequestHandler):
         try:
             if path == "/api/stages":
                 return json_response(self, 200, {"stages": list_stage_templates()})
+
+            if path == "/api/characters":
+                pname = qs.get("project", [""])[0]
+                return json_response(self, 200, {
+                    "characters": list_character_assets(pname),
+                    "folders": ["characters", "My characters"],
+                })
 
             if path == "/api/projects":
                 projs = []
@@ -157,7 +219,10 @@ class WorkspaceHandler(http.server.SimpleHTTPRequestHandler):
                 pdir = safe_project_dir(pname)
                 cfg = json.loads((pdir / "project.json").read_text(encoding="utf-8"))
                 script = json.loads((pdir / "script.json").read_text(encoding="utf-8")) if (pdir / "script.json").exists() else {}
-                overrides = json.loads((pdir / "overrides.json").read_text(encoding="utf-8")) if (pdir / "overrides.json").exists() else {"texts": {}, "transforms": {}, "captions": {}}
+                overrides = json.loads((pdir / "overrides.json").read_text(encoding="utf-8")) if (pdir / "overrides.json").exists() else {"texts": {}, "transforms": {}, "captions": {}, "poses": {}, "charClips": []}
+                if isinstance(overrides, dict):
+                    overrides.setdefault("poses", {})
+                    overrides.setdefault("charClips", [])
                 words = json.loads((pdir / "audio" / "words.json").read_text(encoding="utf-8")) if (pdir / "audio" / "words.json").exists() else {}
                 cues = json.loads((pdir / "sfx" / "cue_sheet.json").read_text(encoding="utf-8")) if (pdir / "sfx" / "cue_sheet.json").exists() else {"bgm": "0% (none)", "cues": []}
                 status = json.loads((pdir / "export_status.json").read_text(encoding="utf-8")) if (pdir / "export_status.json").exists() else {"state": "idle", "progress": 0}
@@ -292,6 +357,7 @@ class WorkspaceHandler(http.server.SimpleHTTPRequestHandler):
                     "transforms": body.get("transforms", {}),
                     "captions": body.get("captions", {}),
                     "poses": body.get("poses", {}),
+                    "charClips": body.get("charClips", []),
                 }
                 (pdir / "overrides.json").write_text(json.dumps(ov, indent=2), encoding="utf-8")
                 return json_response(self, 200, {"ok": True, "overrides": ov})
@@ -384,6 +450,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
+    sync_stage_rules.sync_all_stages(ROOT)
     handler = functools.partial(WorkspaceHandler, directory=str(ROOT))
     httpd = ThreadingServer((args.host, args.port), handler)
     print(f"Creator Workspace running at http://{args.host}:{args.port}/creator_workspace", flush=True)

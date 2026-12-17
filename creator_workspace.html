@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Director Studio — Creator Workspace</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/brand/favicon.png" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -37,7 +39,7 @@
 
   .app {
     display: grid;
-    grid-template-rows: 50px 1fr 216px;
+    grid-template-rows: 50px 1fr 258px;
     height: 100vh;
     overflow: hidden;
   }
@@ -53,7 +55,23 @@
     gap: 12px;
   }
   .topbar-group { display: flex; align-items: center; gap: 8px; }
-  .brand { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; margin-right: 4px; }
+  .brand-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1; white-space: nowrap; }
+  #project-select { max-width: 220px; }
+  #stage-select { max-width: 205px; }
+  #time-readout { white-space: nowrap; }
 
   .btn {
     background: var(--surface);
@@ -356,7 +374,7 @@
   /* Right Inspector */
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 1fr;
     border-bottom: var(--border);
     background: var(--surface-muted);
   }
@@ -430,7 +448,7 @@
     background: var(--surface);
     border-right: var(--border);
     display: grid;
-    grid-template-rows: 26px 48px 46px 56px;
+    grid-template-rows: 26px 46px 44px 42px 54px;
   }
   .tl-label {
     border-bottom: 1.5px solid #111111;
@@ -454,9 +472,9 @@
   .tl-tracks {
     position: relative;
     display: grid;
-    grid-template-rows: 26px 48px 46px 56px;
+    grid-template-rows: 26px 46px 44px 42px 54px;
     min-width: 100%;
-    height: 176px;
+    height: 212px;
     user-select: none;
   }
   .tl-ruler {
@@ -549,6 +567,58 @@
     cursor: ew-resize;
   }
 
+  .tl-char-block {
+    position: absolute;
+    top: 4px;
+    height: 36px;
+    background: #DBEAFE;
+    color: var(--ink);
+    border: 2px solid #111111;
+    border-radius: 2px;
+    padding: 0 7px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: grab;
+    box-shadow: 2px 2px 0 #111111;
+  }
+  .tl-char-block.side-right { background: #FCE7F3; }
+  .tl-char-block.selected { background: var(--sel); color: #FFFFFF; }
+  .tl-char-trim-l, .tl-char-trim-r {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: #111111;
+    cursor: ew-resize;
+  }
+  .tl-char-trim-l { left: 0; }
+  .tl-char-trim-r { right: 0; }
+
+  .char-card {
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    background: var(--bg);
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .char-thumb {
+    width: 48px;
+    height: 56px;
+    border: 1.5px solid #111111;
+    background: var(--surface-muted);
+    object-fit: contain;
+    display: block;
+  }
+
   #playhead {
     position: absolute;
     top: 0;
@@ -577,7 +647,10 @@
 <div class="app">
   <header class="topbar">
     <div class="topbar-group">
-      <span class="brand">Director Studio</span>
+      <div class="brand-wrap">
+        <img class="brand-logo" src="/brand/director_studio_logo.png" alt="Director Studio logo" width="32" height="32" />
+        <span class="brand">Director Studio</span>
+      </div>
       <label for="project-select" class="mono" style="font-size:11px;">PROJECT</label>
       <select id="project-select" class="select"></select>
       <label for="stage-select" class="mono" style="font-size:11px;">THEME</label>
@@ -639,13 +712,15 @@
       </div>
     </section>
 
-    <!-- Right: Inspector & /fun-sfx Library -->
+    <!-- Right: Inspector, Characters & /fun-sfx Library -->
     <aside class="pane pane-right">
       <div class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="inspector" role="tab" aria-selected="true" type="button">Inspector</button>
-        <button class="tab-btn" data-tab="sfxlib" role="tab" aria-selected="false" type="button">SFX Library</button>
+        <button class="tab-btn" data-tab="chars" role="tab" aria-selected="false" type="button">Characters</button>
+        <button class="tab-btn" data-tab="sfxlib" role="tab" aria-selected="false" type="button">SFX</button>
       </div>
       <div id="tab-inspector" class="pane-scroll"></div>
+      <div id="tab-chars" class="pane-scroll" style="display:none;"></div>
       <div id="tab-sfxlib" class="pane-scroll" style="display:none;"></div>
     </aside>
   </div>
@@ -667,6 +742,7 @@
         <span class="mono" style="font-size:11px;color:var(--ink-muted);">Shift+Drag: Lock X/Y · Alt+Drag: Free</span>
       </div>
       <div class="topbar-group">
+        <button id="btn-add-char-tab" class="btn" type="button" style="padding:3px 10px;font-size:11px;">+ Drop Char at Playhead</button>
         <button id="btn-add-sfx-tab" class="btn" type="button" style="padding:3px 10px;font-size:11px;">+ Add SFX at Playhead</button>
         <button id="btn-remix-tl" class="btn" type="button" style="padding:3px 10px;font-size:11px;">Apply Audio Mix</button>
       </div>
@@ -676,6 +752,7 @@
       <div class="tl-labels">
         <div class="tl-label">Time</div>
         <div class="tl-label">Scenes</div>
+        <div class="tl-label">Char Clips</div>
         <div class="tl-label">Voice</div>
         <div class="tl-label">SFX Cues</div>
       </div>
@@ -683,6 +760,7 @@
         <div id="tl-tracks" class="tl-tracks">
           <div id="tl-ruler" class="tl-ruler"></div>
           <div id="tl-scenes" class="tl-lane"></div>
+          <div id="tl-chars" class="tl-lane"></div>
           <div id="tl-voice" class="tl-lane"></div>
           <div id="tl-sfx" class="tl-lane"></div>
           <div id="playhead"></div>
@@ -698,23 +776,29 @@
 const STATE = {
   project: "",
   data: null,
-  overrides: { texts: {}, transforms: {}, captions: {}, poses: {} },
+  overrides: { texts: {}, transforms: {}, captions: {}, poses: {}, charClips: [] },
   cues: [],
   catalog: [],
+  charLibrary: [],
+  charLibraryError: "",
+  charDropSide: "left",
+  charDropDur: 4.0,
   ownershipNotice: "",
   totalFrames: 1,
   fps: 30,
   curFrame: 0,
   playing: false,
   scale: 0.35,
-  selectedEl: null,     // { sceneId, editId }
-  selectedCueIdx: null, // index into STATE.cues
+  selectedEl: null,          // { sceneId, editId }
+  selectedCueIdx: null,      // index into STATE.cues
+  selectedCharClipId: null,  // id inside STATE.overrides.charClips
   snap: true,
   pxPerSec: 18,
   zoomMode: "fit",
   dirtyOverrides: false,
   dirtyAudio: false,
   confirmDelCue: null,
+  confirmDelCharClip: null,
   previewAudio: new Audio(),
   lastSceneId: null,
   sceneBaseRects: {},
@@ -806,7 +890,60 @@ function fitStage() {
 }
 window.addEventListener("resize", fitStage);
 
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getActiveCharClipAt(sec = STATE.curFrame / STATE.fps) {
+  const clips = STATE.overrides?.charClips;
+  if (!Array.isArray(clips) || !clips.length) return null;
+  const eps = 0.006;
+  for (let i = clips.length - 1; i >= 0; i--) {
+    const c = clips[i];
+    if (!c) continue;
+    const st = Number(c.start);
+    const en = Number(c.end);
+    if (Number.isFinite(st) && Number.isFinite(en) && (sec + eps) >= st && sec < en) {
+      return c;
+    }
+  }
+  return null;
+}
+
+function getCharClipById(id) {
+  if (!id || !Array.isArray(STATE.overrides?.charClips)) return null;
+  return STATE.overrides.charClips.find(c => c && c.id === id) || null;
+}
+
+function getEditableCharClipAtPlayhead() {
+  const curSec = STATE.curFrame / STATE.fps;
+  if (STATE.selectedCharClipId) {
+    const sel = getCharClipById(STATE.selectedCharClipId);
+    if (sel && (curSec + 0.006) >= Number(sel.start) && curSec < Number(sel.end)) return sel;
+  }
+  return getActiveCharClipAt(curSec);
+}
+
 function getTransform(sceneId, editId) {
+  if (editId === "char") {
+    const cc = getEditableCharClipAtPlayhead() || (STATE.selectedCharClipId ? getCharClipById(STATE.selectedCharClipId) : null);
+    if (cc) {
+      return {
+        dx: Number(cc.dx || 0),
+        dy: Number(cc.dy || 0),
+        scale: cc.scale != null ? Number(cc.scale) : 1,
+        rotate: Number(cc.rotate || 0),
+        cropT: Number(cc.cropT || 0),
+        cropR: Number(cc.cropR || 0),
+        cropB: Number(cc.cropB || 0),
+        cropL: Number(cc.cropL || 0)
+      };
+    }
+  }
   return {
     dx: 0, dy: 0, scale: 1, rotate: 0,
     cropT: 0, cropR: 0, cropB: 0, cropL: 0,
@@ -815,6 +952,17 @@ function getTransform(sceneId, editId) {
 }
 
 function setTransform(sceneId, editId, patch) {
+  if (editId === "char") {
+    const cc = getEditableCharClipAtPlayhead() || (STATE.selectedCharClipId ? getCharClipById(STATE.selectedCharClipId) : null);
+    if (cc) {
+      Object.assign(cc, patch);
+      STATE.dirtyOverrides = true;
+      document.getElementById("btn-save").classList.add("primary");
+      const w = frameWin();
+      if (w && w.__setOverrides) w.__setOverrides(STATE.overrides);
+      return;
+    }
+  }
   if (!STATE.overrides.transforms) STATE.overrides.transforms = {};
   if (!STATE.overrides.transforms[sceneId]) STATE.overrides.transforms[sceneId] = {};
   STATE.overrides.transforms[sceneId][editId] = {
@@ -848,10 +996,23 @@ function findElementForEditId(editId) {
 
 function getBaseRect(sceneId, editId) {
   if (editId === "char") {
+    const cc = getEditableCharClipAtPlayhead();
+    if (cc) {
+      const el = findElementForEditId("char");
+      if (el && el.offsetWidth > 4 && el.dataset.charClipId === cc.id) {
+        return {
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+          originBottom: true
+        };
+      }
+    }
     const w = frameWin();
     const scenes = (w && w.__getSceneInfo && w.__getSceneInfo().scenes) || [];
     const sc = scenes.find(s => s.id === sceneId);
-    const wantSide = STATE.overrides.poses?.[sceneId]?.side || sc?.char?.side;
+    const wantSide = cc?.side || STATE.overrides.poses?.[sceneId]?.side || sc?.char?.side;
     const native = STATE.sceneBaseRects?.[sceneId]?.char;
     if (native && (!wantSide || !sc?.char?.side || wantSide === sc.char.side)) return native;
     if (wantSide) {
@@ -1135,32 +1296,132 @@ const POSE_LABELS = {
 };
 
 function hasPoseCatalog() {
-  return !!(STATE.data?.project?.poses && Object.keys(STATE.data.project.poses).length);
+  return Boolean(
+    (STATE.charLibrary && STATE.charLibrary.length) ||
+    (STATE.data?.project?.poses && Object.keys(STATE.data.project.poses).length)
+  );
 }
 
 function getPoseOptions() {
-  if (!hasPoseCatalog()) return [];
-  return Object.keys(STATE.data.project.poses).map(k => [k, POSE_LABELS[k] || k]);
+  const opts = [];
+  const seenUrls = new Set();
+  const projPoses = STATE.data?.project?.poses || {};
+  for (const k of Object.keys(projPoses)) {
+    opts.push([k, POSE_LABELS[k] || k]);
+    if (projPoses[k]) seenUrls.add(projPoses[k]);
+  }
+  for (const c of (STATE.charLibrary || [])) {
+    if (!c || !c.url || seenUrls.has(c.url)) continue;
+    seenUrls.add(c.url);
+    opts.push([c.url, `${c.folder} / ${c.name}`]);
+  }
+  return opts;
+}
+
+function getPoseDisplayName(val) {
+  if (!val) return "Character";
+  if (POSE_LABELS[val]) return POSE_LABELS[val];
+  const libItem = (STATE.charLibrary || []).find(c => c.url === val);
+  if (libItem) return libItem.name;
+  const tail = String(val).split("/").pop() || val;
+  return decodeURIComponent(tail);
 }
 
 function getSceneCharStatus(scene) {
-  if (!scene) return { visible: false, pose: "none", side: "left", defaultPose: "one_confident" };
+  if (!scene) return { visible: false, pose: "none", side: "left", defaultPose: "one_confident", clip: null };
+  const curSec = STATE.curFrame / STATE.fps;
+  const activeClip = getActiveCharClipAt(curSec);
+  if (activeClip) {
+    return {
+      visible: true,
+      pose: activeClip.src || activeClip.pose,
+      side: activeClip.side || "left",
+      defaultPose: activeClip.src || activeClip.pose,
+      clip: activeClip
+    };
+  }
   const ovPose = STATE.overrides.poses?.[scene.id];
   const baseChar = scene.char || scene.charAfter || null;
   const side = ovPose?.side || baseChar?.side || "left";
-  const catalogKeys = hasPoseCatalog() ? Object.keys(STATE.data.project.poses) : [];
+  const catalogKeys = hasPoseCatalog() ? getPoseOptions().map(o => o[0]) : [];
   const defaultPose = baseChar?.pose || catalogKeys[0] || "one_confident";
-  if (ovPose?.pose === "none") return { visible: false, pose: "none", side, defaultPose };
-  if (ovPose?.pose) return { visible: true, pose: ovPose.pose, side, defaultPose };
-  if (scene.char?.pose) return { visible: true, pose: scene.char.pose, side, defaultPose };
+  if (ovPose?.pose === "none") return { visible: false, pose: "none", side, defaultPose, clip: null };
+  if (ovPose?.pose) return { visible: true, pose: ovPose.pose, side, defaultPose, clip: null };
+  if (scene.char?.pose) return { visible: true, pose: scene.char.pose, side, defaultPose, clip: null };
   if (scene.charAfter?.pose) {
-    const curSec = STATE.curFrame / STATE.fps;
-    if (curSec >= (scene.charAfter.at || 0)) {
-      return { visible: true, pose: scene.charAfter.pose, side, defaultPose };
+    const showAt = scene.charAfter.slideAt ?? scene.charAfter.at ?? 0;
+    if (curSec >= showAt) {
+      return { visible: true, pose: scene.charAfter.pose, side, defaultPose, clip: null };
     }
-    return { visible: false, pose: "none", side, defaultPose };
+    return { visible: false, pose: "none", side, defaultPose, clip: null };
   }
-  return { visible: false, pose: "none", side, defaultPose };
+  return { visible: false, pose: "none", side, defaultPose, clip: null };
+}
+
+async function loadCharactersLibrary(projectName = STATE.project) {
+  try {
+    const qs = projectName ? `?project=${encodeURIComponent(projectName)}` : "";
+    const res = await api(`/api/characters${qs}`);
+    STATE.charLibrary = res.characters || [];
+    STATE.charLibraryError = "";
+  } catch (err) {
+    STATE.charLibrary = [];
+    STATE.charLibraryError = err.message || "Could not load characters folder.";
+  }
+  if (document.getElementById("tab-chars").style.display === "flex") {
+    renderCharactersLibrary();
+  }
+}
+
+async function dropCharacterClipAt(charItem, sideOverride, durationOverride) {
+  if (!charItem || !charItem.url) return;
+  if (!Array.isArray(STATE.overrides.charClips)) STATE.overrides.charClips = [];
+  const totalDur = Math.max(0.5, Number((STATE.totalFrames / STATE.fps).toFixed(2)));
+  const rawSec = Math.max(0, STATE.curFrame / STATE.fps);
+  const curSec = Math.floor(rawSec * 100) / 100;
+  const start = Number(Math.max(0, Math.min(totalDur - 0.25, curSec)).toFixed(2));
+  const reqDur = Math.max(0.25, Number(durationOverride ?? STATE.charDropDur) || 4.0);
+  const end = Number(Math.min(totalDur, start + reqDur).toFixed(2));
+  const side = sideOverride || STATE.charDropSide || "left";
+  const clip = {
+    id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: charItem.name || "Character",
+    folder: charItem.folder || "characters",
+    src: charItem.url,
+    side,
+    start,
+    end,
+    dx: 0,
+    dy: 0,
+    scale: 1,
+    rotate: 0,
+    cropT: 0,
+    cropR: 0,
+    cropB: 0,
+    cropL: 0
+  };
+  STATE.overrides.charClips.push(clip);
+  STATE.selectedCharClipId = clip.id;
+  STATE.selectedCueIdx = null;
+  STATE.confirmDelCharClip = null;
+  const w = frameWin();
+  const curScene = w && w.__findScene ? w.__findScene(start) : null;
+  STATE.selectedEl = { sceneId: curScene ? curScene.id : "S01", editId: "char" };
+  STATE.dirtyOverrides = true;
+  document.getElementById("btn-save").classList.add("primary");
+  if (w && w.__setOverrides) w.__setOverrides(STATE.overrides);
+  await syncStageFrame(true);
+  const charEl = findElementForEditId("char");
+  const charImg = charEl?.querySelector("img");
+  if (charImg && !charImg.complete && charImg.decode) {
+    await charImg.decode().catch(() => {});
+    updateSelectionBox();
+  }
+  renderTimelineChars();
+  renderTimelineSfx();
+  switchTab("inspector");
+  renderInspector();
+  notify(`Dropped ${clip.name} (${fmtTime(start)} - ${fmtTime(end)}) — drag edges on Char Clips track to resize duration.`);
 }
 
 async function setSceneCharacterVisibility(scene, dropIn, poseChoice) {
@@ -1168,8 +1429,9 @@ async function setSceneCharacterVisibility(scene, dropIn, poseChoice) {
   if (!STATE.overrides.poses) STATE.overrides.poses = {};
   const st = getSceneCharStatus(scene);
   if (dropIn) {
-    const pose = (poseChoice && poseChoice !== "none") ? poseChoice : (st.defaultPose || "one_confident");
+    const pose = (poseChoice && poseChoice !== "none") ? poseChoice : (st.defaultPose || getPoseOptions()[0]?.[0] || "one_confident");
     STATE.overrides.poses[scene.id] = { pose, side: st.side || "left" };
+    STATE.selectedCharClipId = null;
     STATE.selectedEl = { sceneId: scene.id, editId: "char" };
   } else {
     STATE.overrides.poses[scene.id] = { pose: "none", side: st.side || "left" };
@@ -1213,6 +1475,8 @@ function renderLayerList(scene) {
     return;
   }
 
+  const activeCharClip = getActiveCharClipAt(STATE.curFrame / STATE.fps);
+
   let rowsHtml = "";
   if (canChar && !hasVisibleChar) {
     rowsHtml += `
@@ -1230,6 +1494,17 @@ function renderLayerList(scene) {
     const eid = el.dataset.editId;
     const isSel = STATE.selectedEl && STATE.selectedEl.editId === eid;
     if (eid === "char" && canChar) {
+      if (activeCharClip) {
+        return `
+          <div class="layer-row">
+            <button class="layer-btn ${isSel ? "selected" : ""}" type="button" data-layer-id="${eid}">
+              <span>Char Clip · ${escHtml(activeCharClip.name)}</span>
+              <span class="layer-kind">clip</span>
+            </button>
+            <button class="btn-mini" type="button" data-char-clip-edit="${escHtml(activeCharClip.id)}" title="Edit clip timestamps in Inspector">Time</button>
+          </div>
+        `;
+      }
       return `
         <div class="layer-row">
           <button class="layer-btn ${isSel ? "selected" : ""}" type="button" data-layer-id="${eid}">
@@ -1252,11 +1527,27 @@ function renderLayerList(scene) {
 
   list.querySelectorAll("[data-layer-id]").forEach(btn => {
     btn.onclick = () => {
+      const eid = btn.dataset.layerId;
       STATE.selectedCueIdx = null;
-      STATE.selectedEl = { sceneId: scene.id, editId: btn.dataset.layerId };
+      STATE.selectedCharClipId = eid === "char" ? (getActiveCharClipAt(STATE.curFrame / STATE.fps)?.id || null) : null;
+      STATE.selectedEl = { sceneId: scene.id, editId: eid };
       updateSelectionBox();
       renderLayerList(scene);
+      renderTimelineChars();
       renderTimelineSfx();
+      switchTab("inspector");
+      renderInspector();
+    };
+  });
+
+  list.querySelectorAll("[data-char-clip-edit]").forEach(btn => {
+    btn.onclick = () => {
+      STATE.selectedCueIdx = null;
+      STATE.selectedCharClipId = btn.dataset.charClipEdit;
+      STATE.selectedEl = { sceneId: scene.id, editId: "char" };
+      updateSelectionBox();
+      renderLayerList(scene);
+      renderTimelineChars();
       switchTab("inspector");
       renderInspector();
     };
@@ -1265,6 +1556,11 @@ function renderLayerList(scene) {
   list.querySelectorAll("[data-char-toggle]").forEach(btn => {
     btn.onclick = () => {
       const wantAdd = btn.dataset.charToggle === "add";
+      if (wantAdd && (!STATE.data?.project?.poses || !Object.keys(STATE.data.project.poses).length)) {
+        switchTab("chars");
+        renderCharactersLibrary();
+        return;
+      }
       setSceneCharacterVisibility(scene, wantAdd);
     };
   });
@@ -1321,8 +1617,10 @@ function renderLayerList(scene) {
     const curScene = w.__findScene(STATE.curFrame / STATE.fps);
     if (!chosen) {
       STATE.selectedEl = null;
+      STATE.selectedCharClipId = null;
       updateSelectionBox();
       if (curScene) renderLayerList(curScene);
+      renderTimelineChars();
       renderInspector();
       return;
     }
@@ -1332,6 +1630,7 @@ function renderLayerList(scene) {
     const sceneId = chosen.dataset.sceneId || (curScene && curScene.id) || "S01";
     const editId = chosen.dataset.editId;
     STATE.selectedCueIdx = null;
+    STATE.selectedCharClipId = editId === "char" ? (getActiveCharClipAt(STATE.curFrame / STATE.fps)?.id || null) : null;
     STATE.selectedEl = { sceneId, editId };
     const tr = getTransform(sceneId, editId);
     const base = getBaseRect(sceneId, editId);
@@ -1355,6 +1654,7 @@ function renderLayerList(scene) {
     overlay.style.cursor = "grabbing";
     updateSelectionBox();
     if (curScene) renderLayerList(curScene);
+    renderTimelineChars();
     renderTimelineSfx();
     switchTab("inspector");
     renderInspector();
@@ -1478,7 +1778,9 @@ async function syncStageFrame(refreshLists = true) {
 
   updateSelectionBox();
 
+  let rebuiltInspector = false;
   if (refreshLists && curScene) {
+    const activeClipNow = getActiveCharClipAt(curSec);
     if (sceneId !== STATE.lastSceneId) {
       STATE.lastSceneId = sceneId;
       if (STATE.selectedEl && STATE.selectedEl.sceneId !== sceneId) {
@@ -1489,16 +1791,23 @@ async function syncStageFrame(refreshLists = true) {
           STATE.selectedEl = null;
         }
       }
+      if (STATE.selectedEl?.editId === "char" && activeClipNow) {
+        STATE.selectedCharClipId = activeClipNow.id;
+      }
       updateSelectionBox();
       renderLayerList(curScene);
       const insp = document.getElementById("tab-inspector");
       const activeTag = document.activeElement?.tagName;
       const isEditingInput = insp.contains(document.activeElement) && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag);
-      if (!isEditingInput) renderInspector();
+      if (!isEditingInput) {
+        renderInspector();
+        rebuiltInspector = true;
+      }
     } else {
       renderLayerList(curScene);
     }
-  } else if (STATE.selectedEl) {
+  }
+  if (!rebuiltInspector && STATE.selectedEl) {
     const tr = getTransform(STATE.selectedEl.sceneId, STATE.selectedEl.editId);
     const dxEl = document.getElementById("ov-dx");
     const dyEl = document.getElementById("ov-dy");
@@ -1517,6 +1826,15 @@ async function syncStageFrame(refreshLists = true) {
       if (cel && document.activeElement !== cel) cel.value = val || 0;
     }
   }
+  const selCc = getCharClipById(STATE.selectedCharClipId);
+  if (selCc) {
+    const csEl = document.getElementById("cc-start");
+    const ceEl = document.getElementById("cc-end");
+    const cdEl = document.getElementById("cc-dur");
+    if (csEl && document.activeElement !== csEl) csEl.value = Number(selCc.start).toFixed(2);
+    if (ceEl && document.activeElement !== ceEl) ceEl.value = Number(selCc.end).toFixed(2);
+    if (cdEl && document.activeElement !== cdEl) cdEl.value = Math.max(0.25, Number(selCc.end) - Number(selCc.start)).toFixed(2);
+  }
 }
 
 function switchTab(name) {
@@ -1526,6 +1844,7 @@ function switchTab(name) {
     b.setAttribute("aria-selected", active ? "true" : "false");
   });
   document.getElementById("tab-inspector").style.display = name === "inspector" ? "flex" : "none";
+  document.getElementById("tab-chars").style.display = name === "chars" ? "flex" : "none";
   document.getElementById("tab-sfxlib").style.display = name === "sfxlib" ? "flex" : "none";
 }
 
@@ -1533,6 +1852,7 @@ document.querySelectorAll(".tab-btn").forEach(b => {
   b.onclick = () => {
     switchTab(b.dataset.tab);
     if (b.dataset.tab === "inspector") renderInspector();
+    if (b.dataset.tab === "chars") renderCharactersLibrary();
     if (b.dataset.tab === "sfxlib") renderSfxLibrary();
   };
 });
@@ -1615,17 +1935,74 @@ function renderInspector() {
     return;
   }
 
-  // Mode B: Stage Element / Text / Caption Inspector
+  // Mode B / C: Character Clip & Stage Element Inspector
   const canChar = hasPoseCatalog();
   const charSt = getSceneCharStatus(curScene);
-  let elHtml = `<div class="empty-state">Click any character PNG, card, window, stamp, or caption on the stage to move, resize, or crop it, or click an SFX clip on the timeline below.</div>`;
+  const selCharClip = STATE.selectedCharClipId ? getCharClipById(STATE.selectedCharClipId) : null;
+  const activeCharClipAtCur = getEditableCharClipAtPlayhead();
+  const totalDurAll = Math.max(0.5, Number((STATE.totalFrames / STATE.fps).toFixed(2)));
+
+  let charClipHtml = "";
+  if (selCharClip) {
+    const ccDur = Math.max(0.25, Number(selCharClip.end) - Number(selCharClip.start));
+    const isVisibleNow = (curSec + 0.006) >= Number(selCharClip.start) && curSec < Number(selCharClip.end);
+    const charOpts = getPoseOptions();
+    const hasSrcInOpts = charOpts.some(([v]) => v === selCharClip.src);
+    if (!hasSrcInOpts && selCharClip.src) {
+      charOpts.unshift([selCharClip.src, selCharClip.name || selCharClip.src]);
+    }
+    charClipHtml = `
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong>Char Clip · ${escHtml(selCharClip.name)}</strong>
+          <div style="display:flex;gap:4px;">
+            ${!isVisibleNow ? `<button id="btn-cc-jump" class="btn-mini add" type="button">Jump</button>` : ""}
+            <button id="btn-cc-snap" class="btn-mini" type="button" title="Fit clip to active scene bounds">Snap Scene</button>
+            <button id="btn-cc-del" class="btn danger" type="button" style="padding:3px 8px;font-size:11px;">${STATE.confirmDelCharClip === selCharClip.id ? "Confirm?" : "Delete"}</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+          <div class="field">
+            <label for="cc-start">Start (s)</label>
+            <input id="cc-start" class="input mono" type="number" step="0.05" min="0" max="${Math.max(0, totalDurAll - 0.25).toFixed(2)}" value="${Number(selCharClip.start).toFixed(2)}" />
+          </div>
+          <div class="field">
+            <label for="cc-end">End (s)</label>
+            <input id="cc-end" class="input mono" type="number" step="0.05" min="0.25" max="${totalDurAll.toFixed(2)}" value="${Number(selCharClip.end).toFixed(2)}" />
+          </div>
+          <div class="field">
+            <label for="cc-dur">Stay (s)</label>
+            <input id="cc-dur" class="input mono" type="number" step="0.05" min="0.25" max="${totalDurAll.toFixed(2)}" value="${ccDur.toFixed(2)}" />
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="cc-src">Character PNG</label>
+            <select id="cc-src" class="select">
+              ${charOpts.map(([v, lbl]) => `<option value="${escHtml(v)}" ${selCharClip.src === v ? "selected" : ""}>${escHtml(lbl)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="cc-side">Anchor Side</label>
+            <select id="cc-side" class="select">
+              <option value="left" ${selCharClip.side === "left" ? "selected" : ""}>Left</option>
+              <option value="right" ${selCharClip.side === "right" ? "selected" : ""}>Right</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  let elHtml = selCharClip ? "" : `<div class="empty-state">Click any character PNG, card, window, stamp, or caption on the stage to move, resize, or crop it, or pick a character PNG in the Characters tab.</div>`;
   if (STATE.selectedEl) {
     const { sceneId: sId, editId } = STATE.selectedEl;
     const tr = getTransform(sId, editId);
     const pct = Math.round((tr.scale ?? 1) * 100);
+    const isClipTransform = editId === "char" && Boolean(activeCharClipAtCur || selCharClip);
 
     let poseHtml = "";
-    if (editId === "char" && canChar) {
+    if (editId === "char" && canChar && !isClipTransform) {
       const curPose = STATE.overrides.poses?.[sId]?.pose || curScene?.char?.pose || charSt.defaultPose;
       const curSide = STATE.overrides.poses?.[sId]?.side || curScene?.char?.side || "left";
       const poseOpts = [["none", "Hidden (Dropped Out)"], ...getPoseOptions()];
@@ -1634,7 +2011,7 @@ function renderInspector() {
           <div class="field">
             <label for="char-pose">Character Pose</label>
             <select id="char-pose" class="select">
-              ${poseOpts.map(([v, lbl]) => `<option value="${v}" ${curPose === v ? "selected" : ""}>${lbl}</option>`).join("")}
+              ${poseOpts.map(([v, lbl]) => `<option value="${escHtml(v)}" ${curPose === v ? "selected" : ""}>${escHtml(lbl)}</option>`).join("")}
             </select>
           </div>
           <div class="field">
@@ -1687,7 +2064,7 @@ function renderInspector() {
     const curR = rectWithTransform(curBase, tr);
     const primaryRef = refs.primary;
     let deltaLineHtml = "";
-    if (primaryRef && primaryRef.rect && curR) {
+    if (!isClipTransform && primaryRef && primaryRef.rect && curR) {
       const dCx = Math.round(curR.cx - primaryRef.rect.cx);
       const dCy = Math.round(curR.cy - primaryRef.rect.cy);
       const prevPct = Math.round((primaryRef.tr.scale ?? 1) * 100);
@@ -1697,9 +2074,9 @@ function renderInspector() {
         </div>`;
     }
     const matchBtns = [];
-    if (refs.prev?.rect) matchBtns.push(`<button id="btn-match-prev" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.prev.sceneId}</button>`);
-    if (refs.next?.rect) matchBtns.push(`<button id="btn-match-next" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.next.sceneId}</button>`);
-    const contHtml = `
+    if (!isClipTransform && refs.prev?.rect) matchBtns.push(`<button id="btn-match-prev" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.prev.sceneId}</button>`);
+    if (!isClipTransform && refs.next?.rect) matchBtns.push(`<button id="btn-match-next" class="btn" type="button" style="flex:1;justify-content:center;padding:4px 6px;font-size:11px;">Match ${refs.next.sceneId}</button>`);
+    const contHtml = isClipTransform ? "" : `
       <div style="border-top:1.5px solid #111;padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:6px;">
         ${deltaLineHtml}
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1712,7 +2089,7 @@ function renderInspector() {
     elHtml = `
       <div class="card-box">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong>${friendlyEditName(editId)} (${sId})</strong>
+          <strong>${isClipTransform ? `Transform (${escHtml((activeCharClipAtCur || selCharClip)?.name || "Char Clip")})` : `${friendlyEditName(editId)} (${sId})`}</strong>
           <button id="btn-reset-el" class="btn" type="button" style="padding:3px 8px;font-size:11px;">Reset</button>
         </div>
         <div class="field-grid">
@@ -1740,13 +2117,13 @@ function renderInspector() {
   }
 
   let sceneCharCardHtml = "";
-  if (canChar && curScene && STATE.selectedEl?.editId !== "char") {
+  if (canChar && curScene && !selCharClip && STATE.selectedEl?.editId !== "char") {
     if (charSt.visible) {
       sceneCharCardHtml = `
         <div class="card-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <strong>Scene Character (${sceneId})</strong>
-            <span class="mono" style="font-size:10px;color:var(--ink-muted);">${POSE_LABELS[charSt.pose] || charSt.pose}</span>
+            <span class="mono" style="font-size:10px;color:var(--ink-muted);">${escHtml(getPoseDisplayName(charSt.pose))}</span>
           </div>
           <div style="display:flex;gap:6px;">
             <button id="btn-sel-char-scene" class="btn" type="button" style="flex:1;justify-content:center;padding:5px 8px;font-size:11px;">Edit / Crop Char</button>
@@ -1765,7 +2142,7 @@ function renderInspector() {
           <div class="field">
             <label for="dropin-pose-sel">Character Pose</label>
             <select id="dropin-pose-sel" class="select">
-              ${pOpts.map(([v, lbl]) => `<option value="${v}" ${charSt.defaultPose === v ? "selected" : ""}>${lbl}</option>`).join("")}
+              ${pOpts.map(([v, lbl]) => `<option value="${escHtml(v)}" ${charSt.defaultPose === v ? "selected" : ""}>${escHtml(lbl)}</option>`).join("")}
             </select>
           </div>
           <button id="btn-add-char-scene" class="btn primary" type="button" style="justify-content:center;">Drop Character Into ${sceneId}</button>
@@ -1809,7 +2186,104 @@ function renderInspector() {
        </div>`
     : "";
 
-  box.innerHTML = `${elHtml}${sceneCharCardHtml}${textsHtml}${capHtml}`;
+  box.innerHTML = `${charClipHtml}${elHtml}${sceneCharCardHtml}${textsHtml}${capHtml}`;
+
+  if (selCharClip) {
+    const syncCharClipInputs = async (refreshInspectorAfter = false) => {
+      STATE.dirtyOverrides = true;
+      document.getElementById("btn-save").classList.add("primary");
+      w.__setOverrides(STATE.overrides);
+      await syncStageFrame(false);
+      renderTimelineChars();
+      if (refreshInspectorAfter) renderInspector();
+    };
+    const ccStartEl = document.getElementById("cc-start");
+    const ccEndEl = document.getElementById("cc-end");
+    const ccDurEl = document.getElementById("cc-dur");
+    if (ccStartEl) {
+      ccStartEl.oninput = () => {
+        const oldDur = Math.max(0.25, Number(selCharClip.end) - Number(selCharClip.start));
+        const st = Math.max(0, Math.min(totalDurAll - 0.25, Number(ccStartEl.value) || 0));
+        const en = Math.min(totalDurAll, st + oldDur);
+        selCharClip.start = Number(st.toFixed(2));
+        selCharClip.end = Number(Math.max(st + 0.25, en).toFixed(2));
+        if (ccEndEl) ccEndEl.value = selCharClip.end.toFixed(2);
+        if (ccDurEl) ccDurEl.value = Math.max(0.25, selCharClip.end - selCharClip.start).toFixed(2);
+        syncCharClipInputs(false);
+      };
+    }
+    if (ccEndEl) {
+      ccEndEl.oninput = () => {
+        const en = Math.max(Number(selCharClip.start) + 0.25, Math.min(totalDurAll, Number(ccEndEl.value) || 0.25));
+        selCharClip.end = Number(en.toFixed(2));
+        if (ccDurEl) ccDurEl.value = Math.max(0.25, selCharClip.end - selCharClip.start).toFixed(2);
+        syncCharClipInputs(false);
+      };
+    }
+    if (ccDurEl) {
+      ccDurEl.oninput = () => {
+        const d = Math.max(0.25, Number(ccDurEl.value) || 0.25);
+        selCharClip.end = Number(Math.min(totalDurAll, Number(selCharClip.start) + d).toFixed(2));
+        if (ccEndEl) ccEndEl.value = selCharClip.end.toFixed(2);
+        syncCharClipInputs(false);
+      };
+    }
+    const ccSrcEl = document.getElementById("cc-src");
+    if (ccSrcEl) {
+      ccSrcEl.onchange = async () => {
+        const val = ccSrcEl.value;
+        const projUrl = STATE.data?.project?.poses?.[val];
+        selCharClip.src = projUrl || val;
+        selCharClip.name = getPoseDisplayName(val);
+        await syncCharClipInputs(true);
+      };
+    }
+    const ccSideEl = document.getElementById("cc-side");
+    if (ccSideEl) {
+      ccSideEl.onchange = async () => {
+        selCharClip.side = ccSideEl.value;
+        await syncCharClipInputs(true);
+      };
+    }
+    const ccJump = document.getElementById("btn-cc-jump");
+    if (ccJump) {
+      ccJump.onclick = async () => {
+        await seekSeconds(Math.min(selCharClip.end - 0.04, selCharClip.start + 0.05));
+        const sc = frameWin()?.__findScene?.(STATE.curFrame / STATE.fps);
+        STATE.selectedEl = { sceneId: sc ? sc.id : sceneId, editId: "char" };
+        updateSelectionBox();
+        renderInspector();
+      };
+    }
+    const ccSnap = document.getElementById("btn-cc-snap");
+    if (ccSnap && curScene) {
+      ccSnap.onclick = async () => {
+        selCharClip.start = Number(curScene.start.toFixed(2));
+        selCharClip.end = Number(Math.max(curScene.start + 0.25, curScene.end).toFixed(2));
+        await syncCharClipInputs(true);
+      };
+    }
+    const ccDel = document.getElementById("btn-cc-del");
+    if (ccDel) {
+      ccDel.onclick = async () => {
+        if (STATE.confirmDelCharClip === selCharClip.id) {
+          STATE.overrides.charClips = (STATE.overrides.charClips || []).filter(c => c.id !== selCharClip.id);
+          STATE.selectedCharClipId = null;
+          STATE.confirmDelCharClip = null;
+          if (STATE.selectedEl?.editId === "char") STATE.selectedEl = null;
+          STATE.dirtyOverrides = true;
+          document.getElementById("btn-save").classList.add("primary");
+          w.__setOverrides(STATE.overrides);
+          renderTimelineChars();
+          await syncStageFrame(true);
+          renderInspector();
+        } else {
+          STATE.confirmDelCharClip = selCharClip.id;
+          renderInspector();
+        }
+      };
+    }
+  }
 
   if (STATE.selectedEl) {
     const { sceneId: sId, editId } = STATE.selectedEl;
@@ -1856,8 +2330,14 @@ function renderInspector() {
     });
 
     document.getElementById("btn-reset-el").onclick = async () => {
-      if (STATE.overrides.transforms?.[sId]) delete STATE.overrides.transforms[sId][editId];
-      if (editId === "char" && STATE.overrides.poses?.[sId]) delete STATE.overrides.poses[sId];
+      const ccActive = editId === "char" ? (getEditableCharClipAtPlayhead() || (STATE.selectedCharClipId ? getCharClipById(STATE.selectedCharClipId) : null)) : null;
+      if (ccActive) {
+        ccActive.dx = 0; ccActive.dy = 0; ccActive.scale = 1; ccActive.rotate = 0;
+        ccActive.cropT = 0; ccActive.cropR = 0; ccActive.cropB = 0; ccActive.cropL = 0;
+      } else {
+        if (STATE.overrides.transforms?.[sId]) delete STATE.overrides.transforms[sId][editId];
+        if (editId === "char" && STATE.overrides.poses?.[sId]) delete STATE.overrides.poses[sId];
+      }
       STATE.dirtyOverrides = true;
       document.getElementById("btn-save").classList.add("primary");
       w.__setOverrides(STATE.overrides);
@@ -1980,6 +2460,97 @@ function renderInspector() {
   }
 }
 
+function renderCharactersLibrary() {
+  const container = document.getElementById("tab-chars");
+  const folders = Array.from(new Set((STATE.charLibrary || []).map(c => c.folder).filter(Boolean)));
+  const totalDur = Math.max(0.5, Number((STATE.totalFrames / STATE.fps).toFixed(2)));
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <strong style="font-size:12px;">Character PNGs (${(STATE.charLibrary || []).length})</strong>
+      <button id="btn-reload-chars" class="btn" type="button" style="padding:3px 8px;font-size:11px;">Reload</button>
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="char-q">Search PNGs</label>
+        <input id="char-q" class="input" type="text" value="" />
+      </div>
+      <div class="field">
+        <label for="char-folder">Folder</label>
+        <select id="char-folder" class="select">
+          <option value="">All Folders</option>
+          ${folders.map(f => `<option value="${escHtml(f)}">${escHtml(f)}/</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="card-box">
+      <strong style="font-size:11px;">Drop Placement Defaults</strong>
+      <div class="field-grid">
+        <div class="field">
+          <label for="char-drop-side">Anchor Side</label>
+          <select id="char-drop-side" class="select">
+            <option value="left" ${STATE.charDropSide === "left" ? "selected" : ""}>Left</option>
+            <option value="right" ${STATE.charDropSide === "right" ? "selected" : ""}>Right</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="char-drop-dur">Stay Duration (s)</label>
+          <input id="char-drop-dur" class="input mono" type="number" step="0.25" min="0.25" max="${totalDur.toFixed(2)}" value="${Number(STATE.charDropDur || 4.0).toFixed(2)}" />
+        </div>
+      </div>
+    </div>
+    ${STATE.charLibraryError ? `<div class="notice" style="border-color:var(--warn);color:var(--warn);">${escHtml(STATE.charLibraryError)}</div>` : ""}
+    <div id="char-results" style="display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto;"></div>
+    <div class="notice">Place transparent PNGs in <code>characters/</code>, <code>My characters/</code>, or <code>projects/&lt;name&gt;/characters/</code>, then click Reload.</div>
+  `;
+
+  document.getElementById("char-drop-side").onchange = (e) => { STATE.charDropSide = e.target.value; };
+  document.getElementById("char-drop-dur").oninput = (e) => {
+    STATE.charDropDur = Math.max(0.25, Number(e.target.value) || 4.0);
+  };
+  document.getElementById("btn-reload-chars").onclick = async () => {
+    const b = document.getElementById("btn-reload-chars");
+    b.disabled = true;
+    b.textContent = "Loading...";
+    await loadCharactersLibrary(STATE.project);
+    renderCharactersLibrary();
+  };
+
+  const paintChars = () => {
+    const q = (document.getElementById("char-q").value || "").trim().toLowerCase();
+    const folder = document.getElementById("char-folder").value;
+    const matches = (STATE.charLibrary || []).filter(c =>
+      (!folder || c.folder === folder) &&
+      (!q || c.name.toLowerCase().includes(q) || c.folder.toLowerCase().includes(q))
+    );
+    const listEl = document.getElementById("char-results");
+    if (!matches.length) {
+      listEl.innerHTML = `<div class="empty-state">${STATE.charLibrary.length ? "No character PNGs match that filter." : "No PNGs found yet in characters/ or My characters/."}</div>`;
+      return;
+    }
+    listEl.innerHTML = matches.map(c => `
+      <div class="char-card">
+        <img class="char-thumb" src="${escHtml(c.url)}" alt="${escHtml(c.name)}" />
+        <div style="min-width:0;">
+          <div style="font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(c.name)}</div>
+          <div class="mono" style="font-size:10px;color:var(--ink-muted);">${escHtml(c.folder)} · ${c.size_kb} KB</div>
+        </div>
+        <button class="btn primary" type="button" data-drop-char="${escHtml(c.id)}" style="padding:4px 8px;font-size:11px;">+ Drop</button>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-drop-char]").forEach(btn => {
+      btn.onclick = () => {
+        const item = (STATE.charLibrary || []).find(x => x.id === btn.dataset.dropChar);
+        if (item) dropCharacterClipAt(item);
+      };
+    });
+  };
+
+  document.getElementById("char-q").oninput = paintChars;
+  document.getElementById("char-folder").onchange = paintChars;
+  paintChars();
+}
+
 function renderSfxLibrary() {
   const container = document.getElementById("tab-sfxlib");
   container.innerHTML = `
@@ -2044,8 +2615,10 @@ function renderSfxLibrary() {
           purpose: `Added at ${curSec}s`
         });
         STATE.selectedCueIdx = STATE.cues.length - 1;
+        STATE.selectedCharClipId = null;
         STATE.selectedEl = null;
         markAudioDirty();
+        renderTimelineChars();
         renderTimelineSfx();
         switchTab("inspector");
         renderInspector();
@@ -2086,6 +2659,7 @@ async function applyAudioMix() {
   }
 }
 document.getElementById("btn-remix-tl").onclick = applyAudioMix;
+document.getElementById("btn-add-char-tab").onclick = () => { switchTab("chars"); renderCharactersLibrary(); };
 document.getElementById("btn-add-sfx-tab").onclick = () => { switchTab("sfxlib"); renderSfxLibrary(); };
 
 // Multi-Track Timeline Rendering & Interactions
@@ -2140,8 +2714,31 @@ function updateTimelineLayout() {
     b.onclick = () => seekSeconds(Number(b.dataset.turnS) + 0.05);
   });
 
+  renderTimelineChars();
   renderTimelineSfx();
   document.getElementById("playhead").style.left = `${((STATE.curFrame / STATE.fps) * STATE.pxPerSec).toFixed(1)}px`;
+}
+
+function renderTimelineChars() {
+  const lane = document.getElementById("tl-chars");
+  const clips = Array.isArray(STATE.overrides?.charClips) ? STATE.overrides.charClips : [];
+  lane.innerHTML = clips.map(cc => {
+    const start = Number(cc.start || 0);
+    const end = Math.max(start + 0.25, Number(cc.end || start + 1));
+    const dur = end - start;
+    const left = start * STATE.pxPerSec;
+    const width = Math.max(34, dur * STATE.pxPerSec);
+    const sideCls = cc.side === "right" ? "side-right" : "";
+    const sel = STATE.selectedCharClipId === cc.id ? "selected" : "";
+    const title = `${cc.name || "Character"} (${cc.side || "left"}) @ ${fmtTime(start)} - ${fmtTime(end)} (${dur.toFixed(2)}s)`;
+    return `
+      <div class="tl-char-block ${sideCls} ${sel}" data-char-clip-id="${escHtml(cc.id)}" style="left:${left.toFixed(1)}px;width:${width.toFixed(1)}px;" title="${escHtml(title)}">
+        <div class="tl-char-trim-l" data-char-trim-l="${escHtml(cc.id)}" title="Drag left handle to adjust start timestamp"></div>
+        <span style="overflow:hidden;text-overflow:ellipsis;">${escHtml(cc.name || "Char")} · ${dur.toFixed(1)}s</span>
+        <div class="tl-char-trim-r" data-char-trim-r="${escHtml(cc.id)}" title="Drag right handle to adjust end timestamp"></div>
+      </div>
+    `;
+  }).join("");
 }
 
 function renderTimelineSfx() {
@@ -2161,10 +2758,11 @@ function renderTimelineSfx() {
   }).join("");
 }
 
-// Timeline Ruler Scrubbing & SFX Drag/Trim
+// Timeline Ruler Scrubbing, Char Clips & SFX Drag/Trim
 (() => {
   const tracks = document.getElementById("tl-tracks");
   const ruler = document.getElementById("tl-ruler");
+  const charLane = document.getElementById("tl-chars");
   const sfxLane = document.getElementById("tl-sfx");
   let drag = null;
 
@@ -2191,6 +2789,76 @@ function renderTimelineSfx() {
     seekSeconds((ev.clientX - r.left) / STATE.pxPerSec);
   });
 
+  charLane.addEventListener("pointerdown", async (ev) => {
+    const trimL = ev.target.closest("[data-char-trim-l]");
+    const trimR = ev.target.closest("[data-char-trim-r]");
+    const block = ev.target.closest("[data-char-clip-id]");
+    if (!block) {
+      const r = tracks.getBoundingClientRect();
+      seekSeconds((ev.clientX - r.left) / STATE.pxPerSec);
+      return;
+    }
+    ev.preventDefault();
+    const clipId = block.dataset.charClipId;
+    const cc = getCharClipById(clipId);
+    if (!cc) return;
+    STATE.selectedCharClipId = cc.id;
+    STATE.selectedCueIdx = null;
+    STATE.confirmDelCharClip = null;
+    const curSec = STATE.curFrame / STATE.fps;
+    if (curSec < cc.start || curSec >= cc.end) {
+      await seekSeconds(Math.min(cc.end - 0.04, cc.start + 0.05));
+    }
+    const w = frameWin();
+    const curScene = w && w.__findScene ? w.__findScene(STATE.curFrame / STATE.fps) : null;
+    STATE.selectedEl = { sceneId: curScene ? curScene.id : "S01", editId: "char" };
+    updateSelectionBox();
+    if (curScene) renderLayerList(curScene);
+    renderTimelineChars();
+    renderTimelineSfx();
+    switchTab("inspector");
+    renderInspector();
+
+    charLane.setPointerCapture(ev.pointerId);
+    const mode = trimL ? "trim_char_l" : trimR ? "trim_char_r" : "move_char";
+    drag = {
+      type: mode,
+      pid: ev.pointerId,
+      clipId: cc.id,
+      startX: ev.clientX,
+      origStart: Number(cc.start || 0),
+      origEnd: Number(cc.end || (Number(cc.start || 0) + 1))
+    };
+  });
+
+  charLane.addEventListener("pointermove", (ev) => {
+    if (!drag || !drag.clipId || ev.pointerId !== drag.pid) return;
+    const cc = getCharClipById(drag.clipId);
+    if (!cc) return;
+    const dt = (ev.clientX - drag.startX) / STATE.pxPerSec;
+    const totalDur = Math.max(0.5, STATE.totalFrames / STATE.fps);
+    const minDur = 0.25;
+    if (drag.type === "move_char") {
+      const span = Math.max(minDur, drag.origEnd - drag.origStart);
+      const rawSt = Math.max(0, Math.min(totalDur - span, drag.origStart + dt));
+      const snappedSt = Math.max(0, Math.min(totalDur - span, snapTime(rawSt)));
+      cc.start = Number(snappedSt.toFixed(2));
+      cc.end = Number(Math.min(totalDur, snappedSt + span).toFixed(2));
+    } else if (drag.type === "trim_char_l") {
+      const rawSt = Math.max(0, Math.min(drag.origEnd - minDur, drag.origStart + dt));
+      cc.start = Number(Math.min(drag.origEnd - minDur, snapTime(rawSt)).toFixed(2));
+    } else if (drag.type === "trim_char_r") {
+      const rawEn = Math.max(drag.origStart + minDur, Math.min(totalDur, drag.origEnd + dt));
+      cc.end = Number(Math.max(drag.origStart + minDur, Math.min(totalDur, snapTime(rawEn))).toFixed(2));
+    }
+    STATE.dirtyOverrides = true;
+    document.getElementById("btn-save").classList.add("primary");
+    const w = frameWin();
+    if (w && w.__setOverrides) w.__setOverrides(STATE.overrides);
+    renderTimelineChars();
+    syncStageFrame(false);
+  });
+
   sfxLane.addEventListener("pointerdown", (ev) => {
     const trimGrip = ev.target.closest("[data-cue-trim]");
     const block = ev.target.closest("[data-cue-idx]");
@@ -2202,8 +2870,10 @@ function renderTimelineSfx() {
     ev.preventDefault();
     const idx = Number(block.dataset.cueIdx);
     STATE.selectedCueIdx = idx;
+    STATE.selectedCharClipId = null;
     STATE.selectedEl = null;
     updateSelectionBox();
+    renderTimelineChars();
     renderTimelineSfx();
     switchTab("inspector");
     renderInspector();
@@ -2408,10 +3078,13 @@ async function loadProject(name) {
   STATE.project = name;
   STATE.selectedEl = null;
   STATE.selectedCueIdx = null;
+  STATE.selectedCharClipId = null;
+  STATE.confirmDelCharClip = null;
   STATE.lastSceneId = null;
   const data = await api(`/api/project?name=${encodeURIComponent(name)}`);
   STATE.data = data;
-  STATE.overrides = { texts: {}, transforms: {}, captions: {}, poses: {}, ...(data.overrides || {}) };
+  STATE.overrides = { texts: {}, transforms: {}, captions: {}, poses: {}, charClips: [], ...(data.overrides || {}) };
+  if (!Array.isArray(STATE.overrides.charClips)) STATE.overrides.charClips = [];
   STATE.cues = (data.cue_sheet && data.cue_sheet.cues) || [];
   STATE.fps = data.project.fps || 30;
   STATE.stageFile = (data.project && data.project.stage_template) || "stage.html";
@@ -2421,6 +3094,7 @@ async function loadProject(name) {
   }
   audioEl.src = `/projects/${name}/audio/audio_final.wav?v=${Date.now()}`;
 
+  await loadCharactersLibrary(name);
   await mountStageIframe(STATE.stageFile, 0);
 
   const dl = document.getElementById("btn-download");
@@ -2455,8 +3129,11 @@ async function loadProject(name) {
     sel.onchange = () => loadProject(sel.value);
     if (pRes.projects.length && stages.length) {
       await loadProject(pRes.projects[0].name);
-    } else if (!pRes.projects.length || !stages.length) {
-      notify("Workspace ready — run Gate 0 Initiation with assets in Inspiration/, characters/, Character sheet/, and resources/.", "ok");
+    } else {
+      await loadCharactersLibrary("");
+      if (!pRes.projects.length || !stages.length) {
+        notify("Workspace ready — run Gate 0 Initiation with assets in Inspiration/, characters/, Character sheet/, and resources/.", "ok");
+      }
     }
   } catch (e) {
     notify(e.message, "err");

@@ -1,0 +1,75 @@
+/*
+ * Wonka-Animate Universal Stage Layout Guardrails (1080x1920)
+ * Tracked globally so every machine and stage*.html inherits safe mobile bounds,
+ * right action-rail clearance, uncropped character framing, and non-jumping captions.
+ */
+
+:root {
+  --safe-left: 84px;
+  --safe-right-rail: 148px;
+  --safe-max-w: 848px;
+  --safe-hud-top: 204px;
+  --safe-stage-top: 308px;
+  --safe-char-left: 40px;
+  --safe-char-right: 140px;
+  --safe-caption-top: 1418px;
+  --safe-caption-max-w: 920px;
+}
+
+html, body {
+  width: 1080px;
+  height: 1920px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#canvas {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+}
+
+/* Prevent horizontal overscan clipping & Instagram right action-rail overlaps */
+#hud {
+  max-width: var(--safe-max-w);
+}
+
+#stage {
+  max-width: var(--safe-max-w);
+}
+
+/* Preserve full character proportions (no forced shoe cropping in base CSS) */
+.char-layer {
+  overflow: visible;
+  transform-origin: center bottom;
+}
+
+.char-layer img {
+  width: auto;
+  max-width: none;
+  display: block;
+}
+
+/* Keep demo frame imagery cleanly fitted */
+.window-body img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Caption stability: single-row fit + uniform border box to prevent word-highlight jump */
+#caption-zone {
+  max-width: var(--safe-caption-max-w);
+}
+
+#caption-box {
+  max-width: min(900px, 100%);
+  white-space: nowrap;
+}
+
+.cap-word {
+  border-style: solid;
+}

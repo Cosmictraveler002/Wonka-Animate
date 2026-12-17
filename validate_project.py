@@ -15,6 +15,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 import prepare_clips
+import sync_stage_rules
 import sync_timings
 
 ROOT = Path(__file__).resolve().parent
@@ -44,6 +45,8 @@ def scan_svg_hits(project_name: str) -> list[str]:
     scan_files = [
         *sorted(ROOT.glob("stage*.html")),
         *sorted((ROOT / "assets").glob("*.js")),
+        ROOT / "stage_rules.css",
+        ROOT / "sync_stage_rules.py",
         ROOT / "creator_workspace.html",
         ROOT / "render_video.py",
         ROOT / "generate_audio.py",
@@ -134,8 +137,22 @@ def run_headless_audit(project_name: str, cfg: dict, stage_override: str | None 
             page.goto(url, wait_until="domcontentloaded")
             page.evaluate("() => window.__initStage()")
             audit = page.evaluate("() => window.__auditTimeline()")
+            # Audit universal stage safe-zone rules against the clean baseline stage (without manual NLE drag offsets)
+            page.evaluate("() => window.__setOverrides && window.__setOverrides({ texts: {}, transforms: {}, captions: {}, poses: {}, charClips: [] })")
+            layout_errs = set(sync_stage_rules.audit_dom_safe_zones(page))
+            scenes = audit.get("scenes") or []
+            probe_frames = [0]
+            right_sc = next((s for s in scenes if (s.get("char") or {}).get("side") == "right"), None)
+            if right_sc:
+                fps = int(cfg.get("fps", 30))
+                mid_t = float(right_sc["start"]) + min(0.5, (float(right_sc["end"]) - float(right_sc["start"])) * 0.5)
+                probe_frames.append(max(0, round(mid_t * fps)))
+            for pf in probe_frames:
+                page.evaluate(f"() => window.__renderFrame({pf})")
+                layout_errs.update(sync_stage_rules.audit_dom_safe_zones(page))
             browser.close()
         audit["pageErrors"] = page_errors
+        audit["layoutErrors"] = sorted(layout_errs)
         return audit
     finally:
         httpd.shutdown()
@@ -155,6 +172,10 @@ def validate(
     svg_hits = scan_svg_hits(project_name)
     if svg_hits:
         errors.append(f"SVG prohibition violated: {svg_hits}")
+
+    stage_file = Path(str(stage_override or cfg.get("stage_template") or "stage.html")).name
+    for rule_err in sync_stage_rules.check_stage_compliant(ROOT / stage_file):
+        errors.append(f"Stage layout rules violation ({rule_err}). Run: python sync_stage_rules.py")
 
     errors.extend(check_stage_purity())
     errors.extend(check_js_syntax(project_name))
@@ -183,6 +204,8 @@ def validate(
         audit = run_headless_audit(project_name, cfg, stage_override=stage_override)
         for pe in audit.get("pageErrors", []):
             errors.append(f"Runtime JS error in stage.html/scenes.js: {pe}")
+        for le in audit.get("layoutErrors", []):
+            errors.append(f"Stage layout safe-zone error: {le}")
 
         scenes = audit.get("scenes", [])
         total_dur = float(audit.get("totalDuration", 0.0))

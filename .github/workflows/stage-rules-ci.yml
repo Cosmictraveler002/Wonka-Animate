@@ -1,0 +1,74 @@
+name: Universal Stage Rules & Repo Contract
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  verify-universal-stage-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check Python & JS syntax
+        run: |
+          python -m py_compile *.py
+          node -e "
+            const fs = require('fs');
+            const html = fs.readFileSync('creator_workspace.html', 'utf8');
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!m) process.exit(1);
+            fs.writeFileSync('/tmp/cw.js', m[1]);
+          "
+          node --check /tmp/cw.js
+
+      - name: Zero-SVG & Privacy Leak Check
+        run: |
+          python - << 'PY'
+          from pathlib import Path
+          import re, sys
+
+          bad = []
+          for p in Path('.').rglob('*'):
+              if '.git' in p.parts:
+                  continue
+              if p.suffix.lower() == '.svg':
+                  bad.append(f'SVG file committed: {p}')
+              if p.suffix.lower() in {'.py', '.html', '.js', '.css'} and p.is_file() and p.name != 'validate_project.py':
+                  txt = p.read_text(encoding='utf-8', errors='ignore')
+                  if re.search(r'<svg\b|\.svg\b', txt, re.I):
+                      bad.append(f'SVG reference found in {p}')
+          forbidden = [p for p in Path('.').glob('stage*.html')]
+          forbidden += [p for d in ('characters', 'Character sheet', 'Inspiration', 'resources', 'projects') for p in Path(d).rglob('*') if p.is_file() and p.name != '.gitkeep']
+          if Path('.env').exists() or Path('director_skill.md.md').exists() or Path('assets').exists():
+              bad.append('Private assets/stage templates committed to repository!')
+          bad.extend(f'Private path committed: {p}' for p in forbidden)
+          if bad:
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('Zero-SVG & privacy checks passed cleanly.')
+          PY
+
+      - name: Verify Universal Stage Layout Rules & Auto-Sync Contract
+        run: python sync_stage_rules.py --verify-contract --json
+
+      - name: Install Chromium & Run Live Headless Layout Gate on Initiation Snippet
+        run: |
+          playwright install --with-deps chromium
+          python sync_stage_rules.py --verify-dom --json
