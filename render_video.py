@@ -243,7 +243,8 @@ def render_project(project_name: str, mode: str = "render", workers: int = 3, sk
                 "-i", str(audio_wav),
                 "-c:v", "copy",
                 "-c:a", "aac", "-b:a", "192k",
-                "-af", "loudnorm=I=-14:TP=-1.5:LRA=7,aresample=48000",
+                # a designed mix is already mastered; levelling it again would flatten it
+                "-af", "aresample=48000" if (proj_dir / "sfx" / "design_mix.wav").exists() else "loudnorm=I=-14:TP=-1.5:LRA=7,aresample=48000",
                 "-ar", "48000", "-movflags", "+faststart", "-shortest",
                 str(final_mp4),
             ],

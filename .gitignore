@@ -33,6 +33,9 @@
 !/fun-sfx/**/*.mp4
 !/fun-sfx/**/*.wav
 
+# Sound engine: CC0 and generated effects used by sound_design.py
+!/sound-kit/sounds/*.wav
+
 # Tooling & OS caches
 __pycache__/
 *.pyc

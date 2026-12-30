@@ -383,6 +383,14 @@ def remix_project_audio(project_name: str, cue_sheet: dict | None = None) -> dic
             check=True,
         )
 
+    # Projects with a designed mix (sound_design.py) use it as the base; cue_sheet cues are added on top.
+    design_mix = sfx_dir / "design_mix.wav"
+    if design_mix.exists():
+        if design_mix.stat().st_mtime >= voice_norm.stat().st_mtime:
+            voice_norm = design_mix
+        else:
+            print(f"Voice changed after the sound design. Run: python sound_design.py --project {project_name}")
+
     cues = cue_sheet.get("cues", [])
     if not cues:
         subprocess.run(
