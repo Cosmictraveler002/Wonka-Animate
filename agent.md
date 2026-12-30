@@ -26,6 +26,7 @@ Agents building a video **MUST** keep root engine Python scripts and `creator_wo
    Always run **Gate 0 (Asset Intake + Inspiration Analysis)** and **Gate 1 (Script + Shot Plan)** and pause for explicit user confirmation before synthesizing paid audio or running final renders.
 6. **Audio & Secret Safety:**
    * Copy `.env.example` to `.env` locally. Never read `.env` into chat, commit `.env`, or hardcode API keys or ElevenLabs voice IDs in source files (`server.py` blocks `.env*` and `.git` with `403`).
+   * **Sound engine:** After rendering a video whose stage exposes Motion Kit scenes (`nodes`), run `python sound_design.py --project <slug>` before QA. Read [sound-kit/README.md](sound-kit/README.md) first. For any other stage, use `/fun-sfx` cues.
    * Keep background music at `0%` unless the user specifies otherwise. Optional SFX cues belong cleanly in `projects/<slug>/sfx/cue_sheet.json` preserving attribution notice.
 7. **Global 9:16 Safe Zones, Margins, Padding & Scaling (Mandatory Across All Machines):**
    * Every `stage*.html` MUST obey [STAGE_LAYOUT_RULES.md](STAGE_LAYOUT_RULES.md) and link `/stage_rules.css` right before `</head>`:
@@ -72,6 +73,8 @@ Whenever a user initiates a new project, **immediately inspect the asset folders
 | [.env.example](.env.example) | Template for ElevenLabs keys, voice IDs, optional Chrome path, and optional `FUN_SFX_DIR`. |
 | [.gitignore](.gitignore) | Excludes `.env*`, user character/resource/inspiration assets, `stage*.html`, `projects/*`, and media outputs while preserving `.gitkeep` folders. |
 | [generate_audio.py](generate_audio.py) | Calls ElevenLabs `convert_with_timestamps`, trims silence, stretches tempo, builds `words.json`, and audits timing anchors. |
+| [sound_design.py](sound_design.py) | Sound engine: places effects on the animation, ducks them under the voice, masters to `-14 LUFS`, and updates the MP4 without re-rendering the picture. |
+| [sound-kit/](sound-kit/README.md) | Its 74 CC0 or generated sounds, sources (`catalog.json`), and guide. |
 | [sync_timings.py](sync_timings.py) | Shared CLI helpers (`find_default_project`, `find_chrome_executable`, `resolve_fun_sfx_root`) + `{turn, word, offset}` anchor resolver for `scenes.js` & `cue_sheet.json`. |
 | [prepare_clips.py](prepare_clips.py) | Validates clip source bounds/overlaps, extracts `-an` image sequences + optional `bg_montage`, emits `cropped_clips_sheet.png`, and mixes `-14 LUFS` `audio_final.wav`. |
 | [validate_project.py](validate_project.py) | Pre-render gate enforcing Zero-SVG, stage purity (`0` hardcoded `scene.id` checks), JS syntax (`node --check`), clip bounds/aspects, cadence CV (`<= 0.35`), and headless Chromium DOM diff fidelity. |
@@ -87,6 +90,7 @@ Whenever a user initiates a new project, **immediately inspect the asset folders
 * `projects/<slug>/scenes.js`
 * `projects/<slug>/overrides.json` (`{"texts":{},"transforms":{},"captions":{},"poses":{}}`)
 * `projects/<slug>/sfx/cue_sheet.json` (optional transition SFX cues)
+* `projects/<slug>/sfx/sound_design.json` (optional sound engine direction: hero hits, mutes, effect level)
 
 ### C. Required Schemas
 
@@ -510,6 +514,7 @@ When initiating a project after inspecting `Inspiration/` and receiving Gate 0 a
 6. **Parallel Render & QA:**
    ```powershell
    python render_video.py --project <slug> --mode render --workers 3
+   python sound_design.py --project <slug>   # Motion Kit stages only; rerun after voice or timing changes
    python qa_check.py --project <slug> --json
    ```
    Inspect `final_qa_sheet.png` and `qa_transitions_sheet.png`, confirming `-14.0 ± 1.5 LUFS`, `CV <= 0.35`, `0` SVGs, and zero visual overlaps.
